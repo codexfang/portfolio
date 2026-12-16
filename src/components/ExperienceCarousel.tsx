@@ -8,6 +8,10 @@ const experiences = [
     desc: 'I will be designing and building scalable backend services and distributed systems that power Amazon\'s global e-commerce platform. I will be working alongside senior engineers to deliver high-impact solutions for millions of customers worldwide.',
   },
   {
+    logo: 'MT', company: 'Management Leadership for Tomorrow', role: 'Software Engineering Fellow', date: 'Oct 2026 - Present', type: 'Apprenticeship', color: '#eab308',
+    desc: 'I sharpen my analytical, communication and leadership skills through case studies and simulations that prepare me for engineering roles. I engage with Fortune 500 partners in a selective fellowship that guides me from interview prep to career success.',
+  },
+  {
     logo: 'MD', company: 'IPMD, Inc.', role: 'Principal Member of Technical Staff', date: 'Aug 2026 - Present', type: 'Part-Time', color: '#8b5cf6',
     desc: 'I build immersive extended reality experiences that bring virtual galleries and digital exhibitions to life. I lead cross-functional feature planning and coordinate with design and hardware teams to ship AR/VR experiences toward the XR Gallery.',
   },
