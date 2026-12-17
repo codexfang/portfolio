@@ -8,11 +8,15 @@ const experiences = [
     desc: 'I will be designing and building scalable backend services and distributed systems that power Amazon\'s global e-commerce platform. I will be working alongside senior engineers to deliver high-impact solutions for millions of customers worldwide.',
   },
   {
+    logo: 'TS', company: 'Techside News', role: 'Founder, Editor-in-Chief', date: 'Dec 2026 - Present', type: 'Part-Time', color: '#a3e635',
+    desc: 'I lead editorial coverage of tech, startups, and financial markets at Techside News. I build Techside Watch to track cyberattacks on U.S. public infrastructure and Techside Guard to help families spot phishing attempts and impersonation scams.',
+  },
+  {
     logo: 'MT', company: 'MLT Career Prep', role: 'Software Engineering Fellow', date: 'Oct 2026 - Present', type: 'Apprenticeship', color: '#eab308',
     desc: 'I sharpen my analytical, communication and leadership skills through case studies and simulations that prepare me for engineering roles. I engage with Fortune 500 partners in a selective fellowship that guides me from interview prep to career success.',
   },
   {
-    logo: 'MD', company: 'IPMD, Inc.', role: 'Principal Member of Technical Staff', date: 'Aug 2026 - Present', type: 'Part-Time', color: '#8b5cf6',
+    logo: 'MD', company: 'IPMD, Inc.', role: 'Member of Technical Staff', date: 'Aug 2026 - Present', type: 'Internship', color: '#8b5cf6',
     desc: 'I build immersive extended reality experiences that bring virtual galleries and digital exhibitions to life. I lead cross-functional feature planning and coordinate with design and hardware teams to ship AR/VR experiences toward the XR Gallery.',
   },
   {
@@ -24,8 +28,17 @@ const experiences = [
     desc: 'I build computer vision pipelines and edge AI deployments that bring intelligent processing to hardware. I design voice interfaces and control systems that integrate NVIDIA Jetson and DeepStream SDK to power Physical AI applications.',
   },
   {
+    logo: 'TN', company: 'True Nature Environmental Restoration Foundation', shortName: 'True Nature',
+    role: 'Founder, Executive Director', date: 'Aug 2024 - May 2026', type: 'Part-Time', color: '#34d399',
+    desc: 'I led 120+ volunteers in restoring parks and trails across the San Francisco Bay Area. I built Green Metrics Scope with Python, SQL and PostGIS to track 3,000+ volunteer hours and map changes in vegetation across restoration sites.',
+  },
+  {
     logo: 'PC', company: 'PilotCity', role: 'Platform Development Engineer', date: 'Apr 2026', type: 'Contract', color: '#f43f5e',
     desc: 'I architect internal operations tooling and digital infrastructure that keep startup teams working efficiently every single day. I craft robust platforms and workflows that streamline day-to-day operations at PilotCity from idea to full execution.',
+  },
+  {
+    logo: 'TG', company: 'Techtuality Global', role: 'Founder, Chief Executive Officer', date: 'Jun 2022 - Aug 2025', type: 'Part-Time', color: '#818cf8',
+    desc: 'I led the development of workflow automation tools for 30+ organizations and maintained 99.8% uptime. I grew a community of 20,000+ members and hosted Code for Change, a global hackathon that drew more than 500 participants in 2025.',
   },
   {
     logo: 'SL', company: 'San Leandro 2050', role: 'Data Systems Engineer', date: 'Oct 2024 - May 2025', type: 'Internship', color: '#3b82f6',
@@ -83,7 +96,13 @@ export default function ExperienceCarousel() {
                     {exp.logo}
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-white">{exp.company}</h3>
+                    <h3
+                      className="text-lg font-semibold text-white"
+                      title={exp.shortName ? exp.company : undefined}
+                      aria-label={exp.shortName ? exp.company : undefined}
+                    >
+                      {exp.shortName ?? exp.company}
+                    </h3>
                     <p className="text-sm text-white/80">{exp.role}</p>
                   </div>
                 </div>
