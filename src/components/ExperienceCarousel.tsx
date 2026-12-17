@@ -9,7 +9,7 @@ const experiences = [
   },
   {
     logo: 'TS', company: 'Techside News', role: 'Founder, Editor-in-Chief', date: 'Dec 2026 - Present', type: 'Part-Time', color: '#a3e635',
-    desc: 'I lead editorial coverage of tech, startups, and financial markets at Techside News. I build Techside Watch to track cyberattacks on U.S. public infrastructure and Techside Guard to help families spot phishing and impersonation scams.',
+    desc: 'I lead editorial coverage of tech, startups, and financial markets at Techside News. I built Techside Watch to track cyberattacks on U.S. public infrastructure and Techside Guard to help families spot phishing attempts and impersonation scams.',
   },
   {
     logo: 'MT', company: 'MLT Career Prep', role: 'Software Engineering Fellow', date: 'Oct 2026 - Present', type: 'Apprenticeship', color: '#eab308',
@@ -21,11 +21,11 @@ const experiences = [
   },
   {
     logo: 'DX', company: 'IDX Exchange LLC', fitTitle: true, role: 'Software Development Engineer', date: 'Sep 2026 - Dec 2026', type: 'Internship', color: '#22c55e',
-    desc: 'I engineer property search infrastructure that makes real estate discovery fast and precise for agents and buyers. I develop robust data pipelines and listing features that power the property search engine from initial query through closing.',
+    desc: 'I developed property search infrastructure that makes real estate discovery fast and precise for agents and buyers. I created robust data pipelines and listing features that power the property search engine from initial query through closing.',
   },
   {
     logo: 'SS', company: 'Seeed Studio', role: 'Embedded Systems Engineer', date: 'Jun 2026 - Aug 2026', type: 'Internship', color: '#06b6d4',
-    desc: 'I build computer vision pipelines and edge AI deployments that bring intelligent processing to hardware. I design voice interfaces and control systems that integrate NVIDIA Jetson and DeepStream SDK to power Physical AI applications.',
+    desc: 'I built computer vision pipelines and edge AI deployments that bring intelligent processing to hardware. I designed voice interfaces and control systems that integrate NVIDIA Jetson and DeepStream SDK to power Physical applications.',
   },
   {
     logo: 'TN', company: 'TNERF',
@@ -34,15 +34,15 @@ const experiences = [
   },
   {
     logo: 'PC', company: 'PilotCity', role: 'Platform Development Engineer', date: 'Apr 2026', type: 'Contract', color: '#f43f5e',
-    desc: 'I architect internal operations tooling and digital infrastructure that keep startup teams working efficiently every single day. I craft robust platforms and workflows that streamline day-to-day operations at PilotCity from idea to full execution.',
+    desc: 'I architected internal operations tooling and digital infrastructure that keep startup teams working efficiently every single day. I crafted robust platforms and workflows that streamline daily operations at PilotCity from idea to full execution.',
   },
   {
     logo: 'TG', company: 'Techtuality Global', role: 'Founder, Chief Executive Officer', date: 'Jun 2022 - Aug 2025', type: 'Part-Time', color: '#818cf8',
-    desc: 'I led the development of workflow automation tools for 30+ organizations and maintained 99.8% uptime. I grew a community of 20,000+ members and hosted Code for Change, a global hackathon that drew more than 500 participants in 2025.',
+    desc: 'I led the development of workflow automation tools for 30+ organizations and maintained 99.8% uptime. I grew a community of 20,000+ members and hosted the 2025 Code for Change, which is a global hackathon that drew more than 500 participants from around the world.',
   },
   {
     logo: 'SL', company: 'San Leandro 2050', role: 'Data Systems Engineer', date: 'Oct 2024 - May 2025', type: 'Internship', color: '#3b82f6',
-    desc: 'I design reliable data pipelines and cloud-based infrastructure to support urban planning analytics. I turn raw municipal data into structured and actionable insights that inform community development and long-term strategic initiatives across the city.',
+    desc: 'I designed reliable data pipelines and cloud-based infrastructure to support urban planning analytics. I turned raw municipal data into structured and actionable insights that inform community development and long-term strategic initiatives across the city.',
   },
 ]
 
