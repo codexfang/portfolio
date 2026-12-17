@@ -9,7 +9,7 @@ const experiences = [
   },
   {
     logo: 'TS', company: 'Techside News', role: 'Founder, Editor-in-Chief', date: 'Dec 2026 - Present', type: 'Part-Time', color: '#a3e635',
-    desc: 'I lead editorial coverage of tech, startups, and financial markets at Techside News. I build Techside Watch to track cyberattacks on U.S. public infrastructure and Techside Guard to help families spot phishing attempts and impersonation scams.',
+    desc: 'I lead editorial coverage of tech, startups, and financial markets at Techside News. I build Techside Watch to track cyberattacks on U.S. public infrastructure and Techside Guard to help families spot phishing and impersonation scams.',
   },
   {
     logo: 'MT', company: 'MLT Career Prep', role: 'Software Engineering Fellow', date: 'Oct 2026 - Present', type: 'Apprenticeship', color: '#eab308',
@@ -28,9 +28,9 @@ const experiences = [
     desc: 'I build computer vision pipelines and edge AI deployments that bring intelligent processing to hardware. I design voice interfaces and control systems that integrate NVIDIA Jetson and DeepStream SDK to power Physical AI applications.',
   },
   {
-    logo: 'TN', company: 'True Nature Environmental Restoration Foundation', shortName: 'True Nature Foundation',
+    logo: 'TN', company: 'TNERF',
     role: 'Founder, Executive Director', date: 'Aug 2024 - May 2026', type: 'Part-Time', color: '#34d399',
-    desc: 'I led 120+ volunteers in restoring parks and trails across the San Francisco Bay Area. I built Green Metrics Scope with Python, SQL and PostGIS to track 3,000+ volunteer hours and map changes in vegetation across restoration sites.',
+    desc: 'I founded True Nature Environmental Restoration Foundation and led 120+ volunteers in restoring Bay Area parks and trails. I built Green Metrics Scope with Python, SQL and PostGIS to track 3,000+ volunteer hours and map changes in vegetation.',
   },
   {
     logo: 'PC', company: 'PilotCity', role: 'Platform Development Engineer', date: 'Apr 2026', type: 'Contract', color: '#f43f5e',
@@ -95,15 +95,13 @@ export default function ExperienceCarousel() {
                   >
                     {exp.logo}
                   </div>
-                  <div className={exp.fitTitle || exp.shortName ? 'flex-1 [container-type:inline-size]' : undefined}>
+                  <div className={exp.fitTitle ? 'flex-1 [container-type:inline-size]' : undefined}>
                     <h3
-                      className={`font-semibold text-white ${exp.fitTitle || exp.shortName
+                      className={`font-semibold text-white ${exp.fitTitle
                         ? 'whitespace-nowrap text-[clamp(0.875rem,8.4cqw,1.125rem)] leading-7 tracking-tight'
                         : 'text-lg'}`}
-                      title={exp.shortName ? exp.company : undefined}
-                      aria-label={exp.shortName ? exp.company : undefined}
                     >
-                      {exp.shortName ?? exp.company}
+                      {exp.company}
                     </h3>
                     <p className="text-sm text-white/80">{exp.role}</p>
                   </div>
