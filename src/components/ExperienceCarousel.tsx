@@ -20,7 +20,7 @@ const experiences = [
     desc: 'I build immersive extended reality experiences that bring virtual galleries and digital exhibitions to life. I lead cross-functional feature planning and coordinate with design and hardware teams to ship AR/VR experiences toward the XR Gallery.',
   },
   {
-    logo: 'DX', company: 'IDX Exchange', role: 'Software Development Engineer', date: 'Sep 2026 - Dec 2026', type: 'Internship', color: '#22c55e',
+    logo: 'DX', company: 'IDX Exchange LLC', fitTitle: true, role: 'Software Development Engineer', date: 'Sep 2026 - Dec 2026', type: 'Internship', color: '#22c55e',
     desc: 'I engineer property search infrastructure that makes real estate discovery fast and precise for agents and buyers. I develop robust data pipelines and listing features that power the property search engine from initial query through closing.',
   },
   {
@@ -95,9 +95,9 @@ export default function ExperienceCarousel() {
                   >
                     {exp.logo}
                   </div>
-                  <div className={exp.shortName ? 'flex-1 [container-type:inline-size]' : undefined}>
+                  <div className={exp.fitTitle || exp.shortName ? 'flex-1 [container-type:inline-size]' : undefined}>
                     <h3
-                      className={`font-semibold text-white ${exp.shortName
+                      className={`font-semibold text-white ${exp.fitTitle || exp.shortName
                         ? 'whitespace-nowrap text-[clamp(0.875rem,8.4cqw,1.125rem)] leading-7 tracking-tight'
                         : 'text-lg'}`}
                       title={exp.shortName ? exp.company : undefined}
