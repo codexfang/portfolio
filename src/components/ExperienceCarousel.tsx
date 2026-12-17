@@ -30,7 +30,7 @@ const experiences = [
   {
     logo: 'TN', company: 'TNERF',
     role: 'Founder, Executive Director', date: 'Aug 2024 - May 2026', type: 'Part-Time', color: '#34d399',
-    desc: 'I founded True Nature Environmental Restoration Foundation and led 120+ volunteers in restoring Bay Area parks and trails. I built Green Metrics Scope with Python, SQL and PostGIS to track 3,000+ volunteer hours and map changes in vegetation.',
+    desc: 'I founded True Nature Environmental Restoration Foundation (TNERF) and led 120+ volunteers in restoring Bay Area parks and trails. I built Green Metrics Scope with Python and SQL to track 3,000+ volunteer hours and map changes in vegetation.',
   },
   {
     logo: 'PC', company: 'PilotCity', role: 'Platform Development Engineer', date: 'Apr 2026', type: 'Contract', color: '#f43f5e',
