@@ -9,7 +9,7 @@ const experiences = [
   },
   {
     logo: 'TS', company: 'Techside News', role: 'Founder, Editor-in-Chief', date: 'Dec 2026 - Present', type: 'Part-Time', color: '#a3e635',
-    desc: 'I lead editorial coverage of tech, startups, and financial markets at Techside News. I built Techside Watch to track cyberattacks on U.S. public infrastructure and Techside Guard to help families spot phishing attempts and impersonation scams.',
+    desc: 'I lead editorial coverage of tech, startups, and financial markets at Techside News. I built Techside Watch to track cyberattacks on U.S. public infrastructure and Techside Guard to help families spot phishing attempts and online impersonation scams.',
   },
   {
     logo: 'MT', company: 'MLT Career Prep', role: 'Software Engineering Fellow', date: 'Oct 2026 - Present', type: 'Apprenticeship', color: '#eab308',
