@@ -39,6 +39,7 @@ Panels and header: the variables at the top of `src/styles.css`. Each world's sk
 | `src/world/drive.ts` | Driving, the camera, the gates, and placing each section of the page in the world. |
 | `src/blueprint.ts` | Alterect's detection steps and risk formula, ported from its Python backend. |
 | `src/cell` | The small Stratus: arm, physics and sorting. |
+| `public/scene` | A still of every stop, shown for the moment before the 3D starts. If a world changes a lot, take new ones and update `scripts/scene.json`. |
 | `scripts/prerender.mjs` | Writes the finished HTML, structured data, sitemap and redirects after each build. |
 
 Layouts: computers and tablets on their side, anything taller than wide, phones held upright, and phones on their side. The first two media queries are repeated at the top of `drive.ts`, so change them together.

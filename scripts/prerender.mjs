@@ -1,6 +1,6 @@
 // Runs after `vite build`. Writes the finished page, its search data, the sitemap
 // and the redirects into dist/, all from the files in src/data.
-import { readFile, writeFile, mkdir, rm } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises'
 import { render, site, roles, datesOf, projects, stops, titleOf, to } from '../dist-ssr/entry-server.js'
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -78,8 +78,22 @@ const font = html.match(/href="([^"]+\.css)"/)?.[1]
 const css = font && await readFile(`dist${font}`, 'utf8')
 const woff = css?.match(/url\((\/[^)]+\.woff2)\)/)?.[1]
 const app = render()
+// The 3D takes a moment to start. Until then every page shows a still of the scene it opens on (public/scene), with a tiny
+// blurred copy in the page itself for the instant before that loads. Visitors without 3D, and search engines, get the plain page.
+const scene = JSON.parse(await readFile('scripts/scene.json', 'utf8'))
+const early = (await readdir('dist/assets')).filter((f) => /^(drive|three).*\.js$/.test(f)).map((f) => `/assets/${f}`)
+const UPRIGHT = '(max-width: 800px) and (max-aspect-ratio: 13/10), (max-aspect-ratio: 1/1)'
+const opening = (stop) => {
+  const n = stop.path || 'home', s = scene[n], bg = (k) => `background-image:url(/scene/${n}-${k}.webp),url(${s[k]})`
+  return s ? `
+    <link rel="preload" as="image" href="/scene/${n}-tall.webp" media="${UPRIGHT}" fetchpriority="high" />
+    <link rel="preload" as="image" href="/scene/${n}-wide.webp" media="(min-width: 801px) and (min-aspect-ratio: 1001/1000)" fetchpriority="high" />
+    <style>.still{${bg('wide')}}@media ${UPRIGHT}{.still{${bg('tall')}}html.loading,.loading body{background-color:${s.ground}}}</style>
+    <script>(function(h){if(!window.WebGL2RenderingContext||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('loading');if(location.pathname==='/'&&location.hash.length<2)h.classList.add('first');${JSON.stringify(early)}.forEach(function(f){var l=document.createElement('link');l.rel='modulepreload';l.href=f;document.head.appendChild(l)});setTimeout(function(){if(!h.classList.contains('loading'))return;h.classList.remove('loading','first');document.getElementById('${stop.id}').scrollIntoView()},12000)})(document.documentElement)</script>` : ''
+}
 const page = (stop) => html
-  .replace('<!--head-->', () => headFor(stop) + (woff ? `\n    <link rel="preload" href="${woff}" as="font" type="font/woff2" crossorigin />` : ''))
+  .replace('<!--head-->', () => headFor(stop) + (woff ? `\n    <link rel="preload" href="${woff}" as="font" type="font/woff2" crossorigin />` : '') + opening(stop))
+  .replace('<!--still-->', '<div class="still" aria-hidden="true"></div>')
   // Opened at a stop: start there straight away, before the 3D is ready
   .replace('<!--app--></div>', () => `${app}</div>${stop.path ? `\n    <script>document.getElementById('${stop.id}').scrollIntoView()</script>` : ''}`)
 /** GitHub Pages serves /about from about.html and /about/ from about/index.html, so write both. */

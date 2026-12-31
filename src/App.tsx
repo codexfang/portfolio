@@ -31,6 +31,13 @@ function Onward({ from }: { from: string }) {
   return <a className="onward" href={to(next.id)} aria-label={`Next stop: ${next.name}`}>Next<ChevronRight aria-hidden="true" strokeWidth={3} /></a>
 }
 
+/** No 3D here: take the still picture away and show the page itself. */
+function plain() {
+  const h = document.documentElement.classList, waiting = h.contains('loading'), stop = stopAt(location)
+  h.remove('loading', 'settling', 'first')
+  if (waiting && stop && stop.id !== 'top') document.getElementById(stop.id)?.scrollIntoView()
+}
+
 /** Shows a stop's address and title in the browser. `quiet` adds nothing to the back button. */
 function address(stop: Stop, quiet = false) {
   if (import.meta.env.BASE_URL !== '/') return
@@ -59,8 +66,8 @@ export default function App() {
       let shown = -1, done = '', shownMph = -1
       const d = await startDrive({
         canvas: canvas.current!, world: world.current!,
-        onReady: () => { canvas.current!.dataset.on = '' },
-        onFail: () => { delete canvas.current?.dataset.on; drive.current = null },
+        onReady: () => { canvas.current!.dataset.on = ''; const h = document.documentElement.classList; if (h.replace('loading', 'settling')) setTimeout(() => h.remove('settling', 'first'), 1000) },
+        onFail: () => { delete canvas.current?.dataset.on; drive.current = null; plain() },
         onStatus({ s, index, mph, busy, parked }) {
           if (parked) address(stops[index], true)
           if (index !== shown) { shown = index; setIndex(index) }
@@ -74,7 +81,7 @@ export default function App() {
         },
       })
       if (gone) d?.close(); else drive.current = d
-    }).catch((e) => console.error(e))
+    }).catch((e) => { console.error(e); plain() })
     return () => { gone = true; drive.current?.close(); drive.current = null }
   }, [])
 
@@ -88,7 +95,9 @@ export default function App() {
       e.preventDefault(); visit(stop.id, false); address(stop)
     }
     const back = () => { const stop = stopAt(location); if (stop) { visit(stop.id, true); address(stop, true) } }
-    if (stopAt(location)) back()
+    const start = stops.indexOf(stopAt(location)!)
+    if (start > 0) { setIndex(start); line.current!.style.setProperty('--done', String(route.reduce((a, r, i) => (start >= r.at ? i : a), 0) / (route.length - 1))) }
+    if (start >= 0) back()
     document.addEventListener('click', click); addEventListener('popstate', back)
     return () => { document.removeEventListener('click', click); removeEventListener('popstate', back) }
   }, [])

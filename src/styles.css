@@ -222,19 +222,28 @@ form .trap { position: absolute; left: -300vw; width: 1px; }
 .connect .ways { margin-top: 1.4rem; padding-top: 1.3rem; border-top: 1px solid var(--rule); }
 .connect .ways a { width: 3.25rem; height: 3.25rem; } .connect .ways svg { width: 1.45rem; height: 1.45rem; }
 
-html:not(.drive) .line b { display: none; }
+html:not(.drive, .loading) .line b { display: none; }
 @media (max-width: 1180px) { .next span { display: none; } .next b::before { content: 'Next: '; } }
 @media (max-width: 1240px) { .dash nav { margin-inline: 1rem 1.75rem; } }
 @media (max-width: 860px) { .dash li a { font-size: .8438rem; } }
 
 /* While driving, the header floats over the world. Its text gets a dark edge so it reads against bright skies too. */
-.drive .dash { background: linear-gradient(rgb(6 6 10 / .5), transparent); }
-.drive .dash li a { color: #fff; text-shadow: 0 0 .25rem rgb(6 6 10 / .95), 0 0 .7rem rgb(6 6 10 / .8), 0 1px 2px rgb(6 6 10 / .9); }
-.drive .dash li a::after { border-color: #fff; background: #20253f; box-shadow: 0 0 .6rem rgb(6 6 10 / .55); }
-.drive .dash li a[data-past]::after, .drive .dash li a[aria-current]::after { border-color: var(--hot); background: var(--hot); }
-.drive .line { background: rgb(255 255 255 / .55); box-shadow: 0 0 .6rem rgb(6 6 10 / .55); }
+:is(.drive, .loading) .dash { background: linear-gradient(rgb(6 6 10 / .5), transparent); }
+:is(.drive, .loading) .dash li a { color: #fff; text-shadow: 0 0 .25rem rgb(6 6 10 / .95), 0 0 .7rem rgb(6 6 10 / .8), 0 1px 2px rgb(6 6 10 / .9); }
+:is(.drive, .loading) .dash li a::after { border-color: #fff; background: #20253f; box-shadow: 0 0 .6rem rgb(6 6 10 / .55); }
+:is(.drive, .loading) .dash li a[data-past]::after, :is(.drive, .loading) .dash li a[aria-current]::after { border-color: var(--hot); background: var(--hot); }
+:is(.drive, .loading) .line { background: rgb(255 255 255 / .55); box-shadow: 0 0 .6rem rgb(6 6 10 / .55); }
 /* Boxes taller than the screen stop just under it instead of scrolling behind the menu */
 .drive .stop[data-long] { clip-path: inset(calc(var(--pan, 0px) - 7px) -1rem -4rem); }
+
+/* While the 3D starts: a still of the same scene, with the home page already where it will be */
+.still { display: none; position: fixed; z-index: 0; inset: 0; background-position: center; background-size: cover; }
+:is(.loading, .settling) .still { display: block; }
+html.loading { overflow: hidden; }
+.loading .world { position: fixed; inset: 0; padding: 0; display: block; overflow: clip; visibility: hidden; }
+.loading.first .home { visibility: visible; position: absolute; width: calc(100vw - 2 * clamp(1.25rem, 3.4vw, 3.5rem)); left: clamp(1.25rem, 3.4vw, 3.5rem); top: calc(86px + (100vh - 169.6px) * .62); transform: translateY(-62%); }
+.settling:not(.first) .world, .settling .hud { animation: appear .5s; }
+@keyframes appear { from { opacity: 0; } }
 
 /* The button that drives on to the next box, on phones and tablets */
 .onward, .back { display: none; }
@@ -328,6 +337,10 @@ html:not(.drive) .line b { display: none; }
   .hud { left: max(.9rem, env(safe-area-inset-left)); right: max(.9rem, env(safe-area-inset-right)); bottom: max(.8rem, env(safe-area-inset-bottom)); }
   .next { flex: 1; min-width: 0; }
 }
+
+/* Tablets and phones on their side: the home page fades in with the 3D instead */
+@media (max-width: 800px) and (max-aspect-ratio: 13/10), (max-aspect-ratio: 1/1), (max-height: 520px) and (min-aspect-ratio: 13/10) { .loading.first .home { visibility: hidden; } .settling .world { animation: appear .5s; } }
+@media (max-width: 600px) and (max-aspect-ratio: 13/10) and (min-height: 601px) and (hover: none) { .loading.first .home { visibility: visible; width: calc(100vw - 1.8rem); left: .9rem; top: 150px; transform: none; } .settling.first .world { animation: none; } }
 
 /* Phones held upright */
 @media (max-width: 600px) and (max-aspect-ratio: 13/10) {
