@@ -151,7 +151,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     const dash = document.querySelector<HTMLElement>('.dash')!, hud = document.querySelector<HTMLElement>('.hud')!, gap = small || short ? 9 : 14
     const top = dash.offsetHeight + gap, foot = parseFloat(getComputedStyle(hud).bottom || '0'), withHud = Math.max(120, vh - top - hud.offsetHeight - foot - gap), F = vh / 2 / Math.tan((baseFov() * Math.PI) / 360), edge = parseFloat(getComputedStyle(dash).paddingLeft)
     // On phones the home page starts just under the "tap to drive" note, and boxes sit near the top, within easy reach
-    const tip = document.querySelector<HTMLElement>('.tip'), under = tip?.offsetHeight ? Math.max(0, tip.offsetTop + tip.offsetHeight + 16 - top) : vh * 0.04
+    const tip = document.querySelector<HTMLElement>('.tip'), under = tip?.offsetHeight ? Math.max(0, tip.offsetTop + tip.offsetHeight + 34 - top) : vh * 0.06
     let y = 0
     stops.forEach((s, i) => {
       s.el.style.width = ''
@@ -210,9 +210,20 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   // ---- Driving
   // The page itself never scrolls while driving. `page` is how far along you would have scrolled.
   const jump = (y: number) => { page = clamp(y, 0, length) }
+  /** Scrolling by hand. A long box holds at its top and bottom, so only a new swipe that starts there drives away. */
+  let grab = 0, wheeled = 0
+  const slide = (d: number) => {
+    const p = locate(page), s = stops[p.i], began = locate(grab), same = began.i === p.i && began.reading
+    let to = page + d
+    if (s.over && p.reading) {
+      if (d < 0 && !(same ? began.pan < 2 : grab < s.from)) to = Math.max(to, s.from + 1)
+      if (d > 0 && !(same ? began.pan > s.over - 2 : grab > s.to)) to = Math.min(to, s.to - 1)
+    }
+    jump(to)
+  }
   let y = 0, m = 0, was = 0, v = 0, mph = 0, rush = 0, focus = 1, time = 0, last = 0, frame = 0, dead = false, active = 0
   let lane = 0, laneV = 0, steer = 0, roll = 0, dive = 0, quiet = 0, seen = 0, way = 1, held = false, called = false, gas = 0, hold = 0, cruise = 0
-  let swipe: { x: number; y: number; id: number; on: boolean; at: number; tap: boolean } | null = null, fling = 0, press = 0
+  let swipe: { x: number; y: number; id: number; on: boolean; at: number; tap: boolean; held: number } | null = null, fling = 0, press = 0
   let auto: { from: number; to: number; stop: Stop; t: number; d: number; y: number; rolling: number } | null = null
   const keys = new Set<string>(), mouse = { x: 0, y: 0, tx: 0, ty: 0 }
   const pos = new THREE.Vector3(), eye = new THREE.Vector3(), turn = new THREE.Quaternion(), clean = new THREE.Object3D(), carAt = new THREE.Vector3()
@@ -271,7 +282,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   function step(now: number) {
     // Two frames can carry the same timestamp on fast displays, so time always moves a little.
     const ms = last ? clamp(now - last, 1, 500) : 16, dt = clamp(ms / 1000, 0.002, 0.05); last = now; time += dt
-    if (!swipe && Math.abs(fling) > 8) { jump(page + fling * dt); fling *= Math.exp(-dt * 3.4) }
+    if (!swipe && Math.abs(fling) > 8) { slide(fling * dt); fling *= Math.exp(-dt * 3.4) }
     steerAndPedal(dt); finish(ms)
     let at = locate(y)
     if (auto) {
@@ -369,7 +380,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
         st.transform = `matrix3d(${e.map((n) => n.toFixed(9)).join(',')})`
       }
       s.el.toggleAttribute('data-long', s.over > 0)
-      if (s.over) st.setProperty('--pan', `${(pan / s.fit).toFixed(1)}px`) // keeps the next button in view down a long box
+      if (s.over) st.setProperty('--pan', `${(pan / s.fit).toFixed(1)}px`) // how far down a long box you are
       st.opacity = seen.toFixed(3); st.zIndex = String(500 - i); st.pointerEvents = near < 1 ? 'auto' : 'none'
       s.el.toggleAttribute('data-on', near < 2)
     })
@@ -398,7 +409,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     if (go(a.hash.slice(1))) { e.preventDefault(); try { history.replaceState(null, '', a.hash) } catch { /* embedded page */ } }
   })
   const scrolls = (t: EventTarget | null) => { const a = (t as HTMLElement).closest?.('textarea'); return !!a && a.scrollHeight > a.clientHeight + 2 }
-  listen(window, 'wheel', (e: WheelEvent) => { if (e.ctrlKey || dialog() || scrolls(e.target)) return; e.preventDefault(); free(); jump(page + e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? vh : 1)) }, { passive: false })
+  listen(window, 'wheel', (e: WheelEvent) => { if (e.ctrlKey || dialog() || scrolls(e.target)) return; e.preventDefault(); free(); const now = performance.now(); if (now - wheeled > 260) grab = page; wheeled = now; slide(e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? vh : 1)) }, { passive: false })
   // On a touch screen the whole screen is the pedal: tap for the next stop, hold to keep going, swipe to move by hand.
   const busyWith = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('a, button, input, textarea, label, .bench, .sheet, .dash, .hud')
   // Rows that lead to another stop still work as links on a tap, but holding one drives like anywhere else.
@@ -407,14 +418,17 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   listen(window, 'touchstart', (e: TouchEvent) => {
     lift()
     if (dialog() || (e.target as HTMLElement).closest?.('.hud') || scrolls(e.target) || e.touches.length > 1) { swipe = null; return }
-    const t = e.touches[0], coasting = Math.abs(fling) > 8, still = !busyWith(e.target); free(); held = true
-    swipe = { x: t.clientX, y: t.clientY, id: t.identifier, on: false, at: performance.now(), tap: still && !coasting }
-    if (still || row(e.target)) press = window.setTimeout(() => { if (swipe && !swipe.on) { swipe.tap = false; keys.add('go') } }, 230)
+    const t = e.touches[0], coasting = Math.abs(fling) > 8, still = !busyWith(e.target); free(); held = true; grab = page
+    swipe = { x: t.clientX, y: t.clientY, id: t.identifier, on: false, at: performance.now(), tap: still && !coasting, held: 0 }
+    if (still || row(e.target)) press = window.setTimeout(() => { if (swipe && !swipe.on) { swipe.tap = false; swipe.held = performance.now(); keys.add('go') } }, 230)
   }, { passive: true })
   listen(window, 'touchmove', (e: TouchEvent) => {
     if (!swipe || e.touches.length > 1) return
-    if (keys.has('go')) { if (e.cancelable) e.preventDefault(); return }
     const t = e.touches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y
+    if (keys.has('go')) {
+      if (performance.now() - swipe.held > 350 || Math.hypot(dx, dy) < 14) { if (e.cancelable) e.preventDefault(); return }
+      keys.delete('go'); gas = hold = 0; jump(grab) // it only looked like a hold: the finger is swiping
+    }
     if (!swipe.on) {
       if (Math.hypot(dx, dy) < 10) return
       clearTimeout(press); swipe.tap = false
@@ -423,7 +437,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     }
     if (e.cancelable) e.preventDefault()
     const now = performance.now(), dt = Math.max(0.004, (now - swipe.at) / 1000); fling += (-dy * 1.25 / dt - fling) * 0.35
-    jump(page - dy * 1.25); swipe.x = t.clientX; swipe.y = t.clientY; swipe.at = now
+    slide(-dy * 1.25); swipe.x = t.clientX; swipe.y = t.clientY; swipe.at = now
   }, { passive: false })
   const drop = (e: TouchEvent) => {
     const drove = keys.has('go'), tapped = e.type === 'touchend' && swipe?.tap && !drove; lift()
