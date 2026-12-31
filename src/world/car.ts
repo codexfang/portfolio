@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /** Outline of the body from the side, nose at +x. */
 function body(points: [number, number][], width: number, bevel: number) {
@@ -18,6 +18,18 @@ function shapeUp(g: THREE.BufferGeometry, roof: number, nose: number) {
   }
   g.deleteAttribute('uv'); g.deleteAttribute('normal')
   return toCreasedNormals(mergeVertices(g, 0.002), 0.75)
+}
+
+/** Join a group's own meshes into one per material. */
+export function bake(group: THREE.Object3D) {
+  const by = new Map<THREE.Material, THREE.BufferGeometry[]>()
+  for (const o of [...group.children]) {
+    if (!(o instanceof THREE.Mesh) || o.children.length || o.material.transparent || o.material.map) continue
+    o.updateMatrix(); const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix)
+    for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n)
+    by.has(o.material) ? by.get(o.material)!.push(g) : by.set(o.material, [g]); group.remove(o)
+  }
+  for (const [m, list] of by) { const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = true; group.add(o) }
 }
 
 export function makeCar(paint: THREE.ColorRepresentation, accent: THREE.ColorRepresentation, own = false) {
@@ -73,6 +85,7 @@ export function makeCar(paint: THREE.ColorRepresentation, accent: THREE.ColorRep
     }))
     beam.position.set(2.2, 0.7, 0); beam.rotation.z = -0.04; tilt.add(beam)
   }
+  for (const g of [tilt, lidar, spin, ...wheels.map((w) => w.roll)]) bake(g)
   // Built with its nose at +x. Turn it to face down the road (-z).
   const holder = new THREE.Group(); root.rotation.y = Math.PI / 2; holder.add(root)
   return { group: holder, tilt, spin, wheels, beam, tail }

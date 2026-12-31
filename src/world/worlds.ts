@@ -3,7 +3,7 @@ import { roles } from '../data/experience'
 import { skills } from '../data/skills'
 import { Batch, GLASS, GRID, METAL, PULSE, WINDOWS, lettering, rand, type Uniforms } from './kit'
 import { CONTACT, GATES, PROJECT, STOP, frame, place, spot } from './route'
-import { makeCar } from './car'
+import { bake, makeCar } from './car'
 
 export type Knock = { mesh: THREE.Object3D; s: number; x: number; y: number; at: THREE.Vector3; turn: THREE.Quaternion; v: THREE.Vector3; w: THREE.Vector3; loose: boolean }
 export type World = {
@@ -15,6 +15,8 @@ type Look = {
   scan: string; window: string; road: string; line: string; lit: number; dark: boolean; stay?: number; night: number; bloom: number; accent: string
 }
 
+/** Which of the looks below each world on the road uses. */
+const ORDER = [0, 2, 3, 4, 1, 5]
 const LOOKS: Look[] = [
   // The laser-scanned city
   { top: '#04050d', horizon: '#141a44', fog: [50, 210], hemi: ['#5a6cc8', '#0a0c18', 1.1], sun: ['#8ea2ff', 1.2, -0.5, 1, 0.3], stars: 1, scan: '#3df58b', window: '#69e6ff', road: '#0b0d1a', line: '#3df58b', lit: 0.1, dark: true, stay: 1, night: 1, bloom: 0.34, accent: '#3df58b' },
@@ -29,10 +31,10 @@ const LOOKS: Look[] = [
   // Above the clouds
   { top: '#2f7be8', mid: '#9cc8ff', horizon: '#ffe6ee', fog: [120, 420], hemi: ['#d8e8ff', '#ff9fc6', 1], sun: ['#fff0d8', 2.1, 0.25, 0.42, -1], disc: 1.4, clouds: 1, scan: '#ffffff', window: '#ffffff', road: '#3b4a86', line: '#ffffff', lit: 0.5, dark: false, night: 0.05, bloom: 0.1, accent: '#5aa2ff' },
 ]
-export const accents = LOOKS.map((l) => l.accent)
+export const accents = ORDER.map((i) => LOOKS[i].accent)
 const span = (i: number) => [i === 0 ? -90 : GATES[i - 1], i === 5 ? CONTACT + 44 : GATES[i]] as const
 /** The side of the road each stop's landmark stands on. Its screen is on the other. */
-export const SIDE: Record<string, number> = { about: 1, skills: 1, experience: 1, alterect: 1, stratus: 1, contact: 1, ...Object.fromEntries(roles.map((r, i) => [r.slug, i % 2 ? 1 : -1])) }
+export const SIDE: Record<string, number> = { about: 1, skills: 1, experience: 1, alterect: 1, stratus: 1, contact: 1, 'alterect-build': 1, 'stratus-build': 1, ...Object.fromEntries(roles.map((r, i) => [r.slug, i % 2 ? 1 : -1])) }
 
 function makeSky(l: Look) {
   const mat = new THREE.ShaderMaterial({
@@ -52,8 +54,8 @@ function makeSky(l: Look) {
   return m
 }
 
-export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolean, dpr: { value: number }): World {
-  const l = LOOKS[i], [from, to] = span(i), scene = new THREE.Scene()
+export function makeWorld(turn: number, renderer: THREE.WebGLRenderer, lite: boolean, dpr: { value: number }): World {
+  const i = ORDER[turn], l = LOOKS[i], [from, to] = span(turn), scene = new THREE.Scene()
   const u: Uniforms = {
     uFront: { value: 0 }, uCar: { value: 0 }, uTime: { value: 0 }, uScan: { value: new THREE.Color(l.scan) }, uWindow: { value: new THREE.Color(l.window).multiplyScalar(1.5) },
     uRoad: { value: new THREE.Color(l.road) }, uLine: { value: new THREE.Color(l.line) }, uLit: { value: l.lit },
@@ -65,17 +67,19 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
   scene.add(sky, new THREE.HemisphereLight(...l.hemi))
   const sun = new THREE.DirectionalLight(l.sun[0], l.sun[1])
   sun.userData.dir = new THREE.Vector3(l.sun[2], l.sun[3], l.sun[4]).normalize().multiplyScalar(70)
-  sun.castShadow = true; sun.shadow.mapSize.setScalar(lite ? 1024 : 2048); sun.shadow.normalBias = 0.06; sun.shadow.bias = -0.0004
-  Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 170 })
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(lite ? 1024 : 1536); sun.shadow.normalBias = 0.06; sun.shadow.bias = -0.0004
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 170 })
   const lamp = new THREE.SpotLight('#dff6ff', l.night * 90, 60, 0.5, 0.7, 1.6)
+  // Bright worlds don't need the headlamps, and every light costs time on every pixel.
   const fill = new THREE.PointLight('#eaf2ff', 4 + l.night * 12, 16, 1.6)
-  scene.add(sun, sun.target, lamp, lamp.target, fill)
+  scene.add(sun, sun.target)
+  if (l.night > 0.3) scene.add(lamp, lamp.target, fill)
 
   const B = new Batch(from), knocks: Knock[] = [], live: ((t: number, dt: number, car: number) => void)[] = []
   /** Anything that moves, or is lettering, appears with the building it belongs to. */
   const attach = (o: THREE.Object3D, at: THREE.Matrix4, s: number, x: number, y: number, z: number, turn = 0) => {
     const g = new THREE.Group(); g.applyMatrix4(at); o.position.set(x, y, z); o.rotation.y += turn; g.add(o); scene.add(g)
-    live.push((_t, _d, car) => { const k = THREE.MathUtils.clamp((car + 58 - s) / 14, 0, 1); g.visible = k > 0; g.scale.setScalar(Math.max(0.001, 1 + 2.1 * (k - 1) ** 3 + 1.1 * (k - 1) ** 2)) })
+    live.push((_t, _d, car) => { const k = THREE.MathUtils.clamp((car + 58 - s) / 14, 0, 1); g.visible = k > 0 && car - s < 45; if (!g.visible) return; g.scale.setScalar(Math.max(0.001, 1 + 2.1 * (k - 1) ** 3 + 1.1 * (k - 1) ** 2)) })
     return o
   }
   const knock = (mesh: THREE.Object3D, s: number, x: number, y: number, turn = 0) => {
@@ -94,7 +98,7 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
   /** Buildings either side, leaving room for landmarks. */
   const blocks = (a: number, b: number, free: [number, number][], colors: string[], o: { near: [number, number]; far: [number, number]; mode?: number }) => {
     for (let s = a; s < b; s += 13.5) for (const side of [-1, 1]) {
-      const clear = free.some(([at, sd]) => sd === side && s > at - 37 && s < at + 19), pick = () => colors[Math.floor(rand(0, colors.length))]
+      const clear = free.some(([at, sd]) => sd === side && s > at - 34 && s < at + 17), pick = () => colors[Math.floor(rand(0, colors.length))]
       if (!clear) { const h = rand(...o.near), w = rand(9, 12); B.move(s, frame(s, side * rand(19, 21))).box(0, -3, 0, w, h + 3, rand(9, 13), pick(), { mode: o.mode ?? WINDOWS }).box(0, h, 0, w * 0.55, rand(0.6, 2), 4, pick()) }
       const h = rand(...o.far); B.move(s + rand(0, 6), frame(s, side * rand(38, 62))).box(0, -6, 0, rand(12, 17), h + 6, rand(11, 15), pick(), { mode: o.mode ?? WINDOWS })
     }
@@ -133,7 +137,8 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
     }
     // Every skill is a chip beside the road
     const all = skills.flatMap((g) => g.items)
-    all.forEach((name, n) => { const s = from + 16 + (n / all.length) * (to - from - 20), side = n % 2 ? 1 : -1; if (side === SIDE.skills && Math.abs(s - STOP.skills - 19) < 13) return chip(frame(s, side * 33), s, name, Math.max(6, name.length * 0.85), 5); chip(frame(s, side * 12.4), s, name, Math.max(6, Math.min(9, name.length * 0.85)), 5) })
+        const shown = skills.flatMap((g) => g.items.slice(0, 5))
+    shown.forEach((name, n) => { const s = from + 9 + (n / shown.length) * (to - from + 14), side = n % 2 ? 1 : -1; if (side === SIDE.skills && s > STOP.skills - 12 && s < STOP.skills + 34) return chip(frame(s, side * 33), s, name, Math.max(6, name.length * 0.85), 5); chip(frame(s, side * 12.4), s, name, Math.max(6, Math.min(9, name.length * 0.85)), 5) })
     // The processor: the landmark
     const L = landmark('skills', STOP.skills, 23, 21)
     B.box(0, 0, 0, 19, 0.5, 15, '#e8c04a', { mode: METAL }).box(0, 0.5, 0, 16, 2, 12, '#11151b')
@@ -157,7 +162,7 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
       words.forEach((t, n) => x.fillText(t, 128, 128 + (n - (words.length - 1) / 2) * size * 1.05)); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 4; return m
     }
     const cube = new THREE.BoxGeometry(1.36, 1.36, 1.36), paints = [['#ffe14d', '#141204'], ['#ffffff', '#0a5a3e'], ['#9ff5ff', '#06303a'], ['#ff7ad1', '#3a0628']]
-    for (const [row, s] of [[0, STOP.skills - 32], [1, STOP.skills + 34]] as const) {
+    for (const [row, s] of [[0, STOP.skills - 17], [1, STOP.skills + 24]] as const) {
       const names = all.filter((_, n) => n % 2 === row).slice(0, 9); let n = 0
       for (const [y, wide] of [[0, 4], [1, 3], [2, 2]] as const) for (let k = 0; k < wide; k++) { const [bg, ink] = paints[n % 4]; knock(new THREE.Mesh(cube, new THREE.MeshStandardMaterial({ map: blockTex(names[n++ % names.length], bg, ink), roughness: 0.45 })), s + y * 0.02, (k - (wide - 1) / 2) * 1.5, 0.68 + y * 1.37, rand(-0.09, 0.09)) }
     }
@@ -196,7 +201,7 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
     L = by('mlt-career-prep')
     if (L) { // Steps up to a beacon
       for (let k = 0; k < 8; k++) B.box(-8.4 + k * 2.4, 0, -2, 2.35, 1.5 + k * 1.75, 8, k % 2 ? '#b48af0' : '#e7a9e6').box(-8.4 + k * 2.4, 1.5 + k * 1.75, 1.9, 2.35, 0.16, 0.2, '#ffffff', { glow: 0.9 })
-      B.tube(8.4, 13.75, -2, 0.1, 0.16, 6, '#ffffff', {}, 8).box(10, 17.6, -2, 3, 1.9, 0.1, '#ff7ac0', { glow: 0.35 }); sign(L, ['MLT', 'Career Prep'], 7.6, -5.6, 10.4, -1)
+      B.tube(8.4, 13.75, -2, 0.1, 0.16, 6, '#ffffff', {}, 8).box(10, 17.6, -2, 3, 1.9, 0.1, '#ff7ac0', { glow: 0.35 }); sign(L, ['MLT'], 6.4, -5.7, 10.2, -1)
       B.box(-9, 0, -2.4, 0.3, 9, 0.3, '#ffffff').box(-2.4, 0, -2.4, 0.3, 9, 0.3, '#ffffff')
     }
     L = by('ipmd')
@@ -223,7 +228,7 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
     if (L) { // Restored woodland, a creek and a trail sign
       B.add(new THREE.SphereGeometry(15, 30, 10, 0, Math.PI * 2, 0, 0.62), 0, -10.6, -8, '#4fc98a', { flat: true }).add(new THREE.PlaneGeometry(26, 2.6, 1, 1).rotateX(-Math.PI / 2), 0, 0.25, 7.6, '#7fe6ff', { glow: 0.3 })
       for (let k = 0; k < 34; k++) { const x = rand(-13, 13), z = rand(-15, 3.4); if (Math.abs(x) < 6.6 && z > -2) continue; const y = Math.max(0, Math.sqrt(Math.max(0, 225 - x * x - (z + 8) ** 2)) - 10.6); B.move(L.s, L.at.clone().multiply(new THREE.Matrix4().makeTranslation(0, y, 0))).tree(x, z, rand(4, 8), ['#2fa96c', '#3fc47e', '#1f8d63', '#7ddc8a'][k % 4], '#6b4a3a') }
-      B.move(L.s, L.at); for (const x of [-6, 6]) B.box(x, 0, 3.6, 0.5, 6.4, 0.5, '#8a5c40'); sign(L, ['True Nature Environmental', 'Restoration Foundation'], 13.4, 0, 4.4, 4.1, '#174a36')
+      B.move(L.s, L.at); for (const x of [-2.5, 9.5]) B.box(x, 0, 3.6, 0.5, 6.4, 0.5, '#8a5c40'); sign(L, ['True Nature Environmental', 'Restoration Foundation'], 13.4, 3.5, 4.4, 4.1, '#174a36')
       for (let k = 0; k < 7; k++) B.ball(-9 + k * 3, 0.2, 9.5, rand(0.4, 0.9), '#cfc3e6', { flat: true }, 0)
     }
     L = by('pilotcity')
@@ -244,28 +249,35 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
       B.add(new THREE.TorusGeometry(13, 0.24, 8, 60, Math.PI), 0, 0, -1, '#ffffff'); const pod = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 2, 6, 14), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#9ff5ff', emissiveIntensity: 0.7 })); attach(pod, L.at, L.s, 0, 13, -1); live.push((t) => { const a = Math.PI / 2 + Math.sin(t * 0.55) * 1.25; pod.position.set(Math.cos(a) * 13, Math.sin(a) * 13 - 0.8, -1); pod.rotation.z = a })
       sign(L, ['San Leandro 2050'], 11.4, 0, 1.6, 2)
     }
-    for (let k = 0; k < 9; k++) { const s = STOP.role(k) + 34 + (k % 3) * 2; for (let n = 0; n < 3; n++) knock(cone(), s + n * 2.2, (k % 2 ? 1 : -1) * (3.6 - n * 0.9), 0) }
+    for (let k = 0; k < roles.length - 1; k++) { const s = STOP.role(k) + 17 + (k % 3) * 2; for (let n = 0; n < 3; n++) knock(cone(), s + n * 2.2, (k % 2 ? 1 : -1) * (3.6 - n * 0.9), 0) }
     // Other traffic, each with the box your car's software sees
     const paints = ['#7e8cf0', '#ffffff', '#ff7ac0', '#2a1f55', '#fff0b0']
-    paints.slice(0, lite ? 3 : 5).forEach((c, k) => {
+    paints.slice(0, lite ? 2 : 3).forEach((c, k) => {
       const npc = makeCar(c, '#ffffff'); npc.group.traverse((o) => { o.castShadow = true })
       npc.group.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.4, 2, 5).translate(0, 1, 0)), new THREE.LineBasicMaterial({ color: '#3df58b' }))); scene.add(npc.group)
-      live.push((t, dt, car) => { const len = 240, s = car + 190 - ((t * 13 + k * 48 + car) % len), p = spot(s), ok = s > from + 6 && s < to - 6; npc.group.visible = ok; if (!ok) return; place(s, -2.9, 0, npc.group.position); npc.group.rotation.set(-p.pitch, Math.PI - p.h, 0, 'YXZ'); npc.wheels.forEach((w) => { w.roll.rotation.z -= dt * 30 }) })
+      live.push((t, dt, car) => { const len = 240, s = car + 190 - ((t * 13 + k * 80 + car) % len), p = spot(s), ok = s > from + 6 && s < to - 6; npc.group.visible = ok; if (!ok) return; place(s, -2.9, 0, npc.group.position); npc.group.rotation.set(-p.pitch, Math.PI - p.h, 0, 'YXZ'); npc.wheels.forEach((w) => { w.roll.rotation.z -= dt * 30 }) })
     })
   }
 
   if (i === 3) {
     B.ground(from - 40, to + 70, () => '#1246e0', () => 0, GRID).road(from - 40, to + 70)
-    const L = landmark('alterect', PROJECT[0], 25, 22), ink = '#ffffff', wall = '#2a62ff'
+    const L = landmark('alterect', PROJECT[0][0], 23, 23), ink = '#ffffff', wall = '#2a62ff'
     // A building going up, drawn in white line. Green was added since the last drawing, red was removed.
     for (let f = 0; f < 4; f++) { B.box(0, f * 4.2, 0, 17, 0.45, 12, wall, { edge: true }); for (const x of [-8, -2.7, 2.7, 8]) for (const z of [-5.5, 5.5]) if (f < 3) B.box(x, f * 4.2 + 0.45, z, 0.55, 3.75, 0.55, wall, { edge: true }) }
     B.box(-5.3, 4.65, 5.5, 4.6, 3.6, 0.35, '#3df58b', { glow: 0.55, edge: true }).box(2.7, 0.45, 5.5, 4.6, 3.6, 0.35, '#3df58b', { glow: 0.55, edge: true }).box(5.3, 8.85, 5.5, 4.6, 3.6, 0.35, '#ff4d6d', { glow: 0.6, edge: true }).box(-2.7, 8.85, -5.5, 4.6, 3.6, 0.35, '#ff4d6d', { glow: 0.6, edge: true })
     B.box(12.5, 0, -4, 1.5, 24, 1.5, wall, { edge: true }); for (let y = 0; y < 24; y += 2.4) B.box(12.5, y, -4, 1.52, 0.12, 1.52, ink, { glow: 0.3 })
     const jib = new THREE.Group(), jm = new THREE.MeshStandardMaterial({ color: wall }), arm = new THREE.Mesh(new THREE.BoxGeometry(24, 1, 1), jm), back = new THREE.Mesh(new THREE.BoxGeometry(3, 2.2, 2), new THREE.MeshStandardMaterial({ color: '#ffffff' })), rope = new THREE.Mesh(new THREE.BoxGeometry(0.08, 8, 0.08), new THREE.MeshBasicMaterial({ color: '#ffffff' })), load = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.4, 0.35), new THREE.MeshStandardMaterial({ color: '#3df58b', emissive: '#3df58b', emissiveIntensity: 0.6 }))
     arm.position.x = -7; back.position.x = 6.2; rope.position.set(-13, -4.4, 0); load.position.set(-13, -10, 0); for (const o of [arm, back, load]) { o.castShadow = true; o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), new THREE.LineBasicMaterial({ color: '#ffffff' }))) } jib.add(arm, back, rope, load); attach(jib, L.at, L.s, 12.5, 24.6, -4); live.push((t) => { jib.rotation.y = Math.sin(t * 0.35) * 0.55 + 0.35; load.rotation.y = Math.sin(t * 0.8) * 0.3 })
+    // Further on: two revisions of one drawing sliding over each other until they line up
+    { const D = landmark('alterect-build', PROJECT[0][1], 20, 23), sheet = (c: string) => {
+        const g = new THREE.Group(), glass = new THREE.Mesh(new THREE.PlaneGeometry(15, 10), new THREE.MeshBasicMaterial({ color: '#0b2fcc', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.5) })
+        g.add(glass); for (const [x, y, w, h] of [[0, 4.8, 15, 0.22], [0, -4.8, 15, 0.22], [-7.4, 0, 0.22, 9.8], [7.4, 0, 0.22, 9.8], [-1.6, 1.6, 0.3, 6.2], [2.9, -1.4, 8.8, 0.3], [-4.6, -1.4, 5.6, 0.3], [3.4, -3.2, 0.3, 3.4]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), m); o.position.set(x, y, 0); g.add(o) }
+        return attach(g, D.at, D.s, 0, 7.4, 0)
+      }, was = sheet('#ff4d6d'), now = sheet('#3df58b'); B.box(-8.4, 0, 0, 0.5, 13.5, 0.5, wall, { edge: true }).box(8.4, 0, 0, 0.5, 13.5, 0.5, wall, { edge: true })
+      live.push((t) => { const k = 0.5 + 0.5 * Math.cos(t * 0.8); was.position.set(-k * 1.5, 7.4 + k * 0.5, -k * 2.6); now.position.set(k * 1.5, 7.4 - k * 0.5, k * 2.6) }) }
     // Drawings stood up around you: plans, pipes, dimension lines
     for (let s = from + 6; s < to + 30; s += 12) for (const side of [-1, 1]) {
-      if (side === SIDE.alterect && Math.abs(s - L.s) < 24) continue
+      if (side === SIDE.alterect && s > L.s - 28 && s < PROJECT[0][1] + 44) continue
       B.move(s, frame(s, side * rand(17, 24))); const w = rand(6, 11), h = rand(5, 15), d = rand(6, 10); B.box(0, 0, 0, w, h, d, wall, { edge: true }); for (let y = 3; y < h - 1; y += 3) B.box(0, y, 0, w + 0.04, 0.08, d + 0.04, ink, { glow: 0.35 })
       B.move(s + 3, frame(s, side * rand(40, 60))).box(0, 0, 0, rand(9, 15), rand(14, 34), 10, '#1c50ee', { edge: true })
       if (rand() < 0.6) { B.move(s, frame(s, side * 11)); B.box(0, 0, 0, 0.12, 0.12, 9, ink, { glow: 0.8 }).box(0, 0, -4.5, 1, 0.12, 0.12, ink, { glow: 0.8 }).box(0, 0, 4.5, 1, 0.12, 0.12, ink, { glow: 0.8 }); const t = lettering([`${Math.round(rand(8, 40))}′ ${Math.round(rand(0, 11))}″`], { color: '#ffffff', width: 3 }); t.rotation.x = -Math.PI / 2; attach(t, frame(s, side * 13.2), s, 0, 0.1, 0) }
@@ -285,20 +297,27 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
       const joint = new THREE.CylinderGeometry(0.72, 0.72, 1.9, 24).rotateX(Math.PI / 2); mk(joint, black, shoulder); mk(new THREE.CylinderGeometry(0.74, 0.74, 0.34, 24).rotateX(Math.PI / 2), lime, shoulder, 0, 0, 0.82); mk(new THREE.CapsuleGeometry(0.56, 3.6, 6, 18), white, shoulder, 0, 2.4)
       elbow.position.y = 4.8; shoulder.add(elbow); mk(joint, black, elbow).scale.setScalar(0.82); mk(new THREE.CapsuleGeometry(0.42, 2.8, 6, 18), white, elbow, 0, 1.9); wrist.position.y = 3.9; elbow.add(wrist); mk(new THREE.SphereGeometry(0.52, 20, 14), black, wrist); mk(new THREE.BoxGeometry(1.3, 0.3, 0.6), lime, wrist, 0, 0.6)
       const j1 = mk(new THREE.BoxGeometry(0.2, 1, 0.5), black, wrist, -0.5, 1.2), j2 = mk(new THREE.BoxGeometry(0.2, 1, 0.5), black, wrist, 0.5, 1.2)
-      attach(root, at, s, x, 0, z); arms.push({ set: (t0) => { const t = t0 * 0.8 + phase, a = Math.sin(t), b = Math.sin(t * 2 + 0.6); waist.rotation.y = a * 1.1; shoulder.rotation.z = -0.55 - b * 0.22; elbow.rotation.z = -1.25 + b * 0.3; wrist.rotation.z = -1.1 - b * 0.08; const o = 0.34 + 0.18 * Math.cos(t * 2); j1.position.x = -o; j2.position.x = o } })
+      wrist.remove(j1, j2); for (const g of [root, waist, shoulder, elbow, wrist]) bake(g); wrist.add(j1, j2); attach(root, at, s, x, 0, z); arms.push({ set: (t0) => { const t = t0 * 0.8 + phase, a = Math.sin(t), b = Math.sin(t * 2 + 0.6); waist.rotation.y = a * 1.1; shoulder.rotation.z = -0.55 - b * 0.22; elbow.rotation.z = -1.25 + b * 0.3; wrist.rotation.z = -1.1 - b * 0.08; const o = 0.34 + 0.18 * Math.cos(t * 2); j1.position.x = -o; j2.position.x = o } })
     }
-    const L = landmark('stratus', PROJECT[1], 23, 21)
+    const L = landmark('stratus', PROJECT[1][0], 21, 22)
     B.box(0, 0, 0, 24, 0.3, 15, '#b9c6c2').box(0, 1.6, 3.4, 23, 0.5, 2.6, '#1d2226').box(0, 1.2, 3.4, 23, 0.36, 2.9, orange, { glow: 0.25 }); for (const x of [-10, -3.4, 3.4, 10]) B.box(x, 0, 3.4, 0.5, 1.4, 2, '#5b666b')
     ;['#3df58b', '#ffd43d', '#ff5a7a'].forEach((c, k) => { const x = -7 + k * 7; B.box(x, 0.3, 7.6, 4.6, 0.3, 3.2, c).box(x, 0.3, 9.2, 4.6, 2.2, 0.25, c).box(x - 2.3, 0.3, 7.6, 0.25, 2.2, 3.2, c).box(x + 2.3, 0.3, 7.6, 0.25, 2.2, 3.2, c); for (let n = 0; n < 5; n++) B.box(x + rand(-1.4, 1.4), 0.7 + n * 0.25, 7.4 + rand(-0.8, 0.8), 1.2, 0.18, 0.85, ['#1d2226', '#e8eef0', '#7d8a90'][n % 3], { rot: [rand(-0.5, 0.5), rand(0, 3), 0] }) })
     robot(L.at, L.s, -6.5, -1.6, 1.35, 0); robot(L.at, L.s, 6.5, -1.6, 1.35, 2.1)
     const junk = [new THREE.BoxGeometry(1.9, 0.16, 1.3), new THREE.BoxGeometry(0.6, 0.14, 1.1), new THREE.CylinderGeometry(0.34, 0.34, 1, 16).rotateZ(1.57)], jm = ['#dfe6ea', '#1d2226', '#3df58b'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.3 }))
     const bits = Array.from({ length: 8 }, (_, k) => { const m = new THREE.Mesh(junk[k % 3], jm[k % 3]); m.castShadow = true; return attach(m, L.at, L.s, 0, 2.3, 3.4) }); live.push((t) => { arms.forEach((a) => a.set(t)); bits.forEach((b, k) => { b.position.x = ((t * 1.7 + k * 2.9) % 23) - 11.5; b.rotation.y = k * 1.3 }) })
+    // Further on: what the camera sees. A laptop, found and boxed.
+    { const D = landmark('stratus-build', PROJECT[1][1], 19, 22); B.tube(0, 0, 0, 5, 5.6, 1.6, '#1d2226', {}, 44).tube(0, 1.6, 0, 5.05, 5.05, 0.2, orange, { glow: 0.4 }, 44)
+      const lap = new THREE.Group(), shell = new THREE.MeshPhysicalMaterial({ color: '#dfe6ea', metalness: 0.6, roughness: 0.3 }), base = new THREE.Mesh(new THREE.BoxGeometry(6, 0.3, 4), shell), lid = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 0.2), shell), screen = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.6), new THREE.MeshBasicMaterial({ color: '#1d2226' }))
+      lid.position.set(0, 1.95, -2.4); lid.rotation.x = -0.24; screen.position.z = 0.11; lid.add(screen); for (let k = 0; k < 4; k++) { const o = new THREE.Mesh(new THREE.PlaneGeometry([3.6, 2.4, 4, 1.8][k], 0.24), new THREE.MeshBasicMaterial({ color: k % 2 ? '#ffffff' : orange })); o.position.set([-0.7, -1.3, -0.5, -1.6][k], 1 - k * 0.62, 0.02); screen.add(o) } base.castShadow = lid.castShadow = true; lap.add(base, lid); attach(lap, D.at, D.s, 0, 4.4, 0)
+      const seen = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#2fd873').multiplyScalar(1.2) }); for (const x of [-1, 1]) for (const y of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(2, 0.24, 0.24), m), b = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2, 0.24), m); a.position.set(x * 4.1, y * 3.5, 0); b.position.set(x * 5, y * 2.6, 0); seen.add(a, b) }
+      const tag = lettering(['laptop'], { color: '#04150b', bg: '#3df58b', width: 3.4 }); tag.position.set(-3.4, 4.3, 0); seen.add(tag); attach(seen, D.at, D.s, 0, 6, 3)
+      live.push((t) => { lap.rotation.y = t * 0.6; lap.position.y = 4.4 + Math.sin(t * 1.3) * 0.25; seen.scale.setScalar(1 + Math.sin(t * 3) * 0.025) }) }
     for (let s = from + 14, n = 0; s < to + 10; s += 24, n++) for (const side of [-1, 1]) {
-      if (side === SIDE.stratus && Math.abs(s - L.s) < 26) continue
+      if (side === SIDE.stratus && s > L.s - 28 && s < PROJECT[1][1] + 42) continue
       const at = frame(s, side * 17, place(s - 4, 0)); robot(at, s, 0, 0, 1.05, n * 1.7 + side); B.move(s, at).box(4, 0, 1, 3, 1.4, 3, '#b9c6c2').box(4, 1.4, 1, 2.6, 0.9, 2.6, '#8fa09b')
       for (let y = 0; y < 4; y++) B.move(s + 8, frame(s + 8, side * 32)).box(0, y * 3.6, 0, 12, 0.24, 4, '#23282c').box(-3.6, y * 3.6 + 0.24, 0, 3, 2.2, 3, '#a8b8b3').box(0.4, y * 3.6 + 0.24, 0, 3, 1.6, 3, orange).box(4.2, y * 3.6 + 0.24, 0, 2.6, 2.6, 3, '#e8eef0')
     }
-    for (let k = 0; k < 4; k++) knock(cone(), PROJECT[1] + 46 + k * 2.4, 2.8 - k * 0.9, 0)
+    for (let k = 0; k < 4; k++) knock(cone(), PROJECT[1][0] + 15 + k * 2, 2.8 - k * 0.9, 0)
   }
 
   if (i === 5) {
@@ -319,9 +338,9 @@ export function makeWorld(i: number, renderer: THREE.WebGLRenderer, lite: boolea
     cl.frustumCulled = false; scene.add(cl)
   }
 
-  B.build(scene, u, { points: Math.round((lite ? 0.35 : 1) * [430000, 40000, 90000, 30000, 26000, 9000][i]), stay: l.stay ?? 0, dark: l.dark, dpr })
+  const only = B.build(scene, u, { points: Math.round((lite ? 0.35 : 1) * [230000, 26000, 70000, 22000, 18000, 6000][i]), stay: l.stay ?? 0, dark: l.dark, dpr })
   return {
     scene, sky, sun, lamp, fill, u, color: new THREE.Color(l.accent), night: l.night, bloom: l.bloom, knocks,
-    update(t, dt, car) { u.uTime.value = t; u.uCar.value = car; u.uFront.value = car + 74; for (const f of live) f(t, dt, car) },
+    update(t, dt, car) { u.uTime.value = t; u.uCar.value = car; u.uFront.value = car + 74; only(car - 40, car + l.fog[1] + 20); for (const f of live) f(t, dt, car) },
   }
 }

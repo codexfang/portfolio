@@ -2,19 +2,19 @@ import { Matrix4, Vector3 } from 'three'
 import { roles } from '../data/experience'
 
 /** The road: one long curve over hills, described by distance from the start in metres. */
-const FROM = -120, TO = 1520
+const FROM = -120, TO = 780 + roles.length * 38
 const heading = (s: number) => 0.85 * Math.sin(s / 100) + 0.25 * Math.sin(s / 47 + 1) - 0.21
 const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k) }
 
-/** Where things are along it. */
-export const STOP = { top: 0, about: 74, skills: 190, experience: 312, role: (i: number) => 378 + i * 60 }
-const END = STOP.role(roles.length - 1)
-export const PROJECT = [END + 128, END + 262]
-export const CONTACT = END + 462
+/** Where things are along it. The order: home, experience, projects, skills, contact. */
+const FIRST = 154, STEP = 38, LAST = FIRST + (roles.length - 1) * STEP
+export const PROJECT = [[LAST + 78, LAST + 114], [LAST + 190, LAST + 226]]
+export const STOP = { top: 0, about: 46, experience: 116, role: (i: number) => FIRST + i * STEP, skills: LAST + 302 }
+export const CONTACT = LAST + 424
 /** Worlds, in order. Each begins at a gate. */
-export const GATES = [126, 252, END + 62, END + 196, END + 330]
+export const GATES = [84, LAST + 44, LAST + 156, LAST + 268, LAST + 342]
 
-const height = (s: number) => 4.6 * Math.sin(s / 70) + 2 * Math.sin(s / 31) + 28 * smooth((s - GATES[4] - 4) / 112)
+const height = (s: number) => 4.6 * Math.sin(s / 70) + 2 * Math.sin(s / 31) + 18 * smooth((s - GATES[4] - 4) / 74)
 const xs: number[] = [], zs: number[] = []
 {
   let x = 0, z = 0

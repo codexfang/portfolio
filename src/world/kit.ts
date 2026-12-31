@@ -176,11 +176,12 @@ export class Batch {
 
   build(scene: THREE.Object3D, u: Uniforms, o: { points: number; stay: number; dark: boolean; dpr: { value: number } }) {
     const mat = solid(u), depth = shade(u), all: THREE.BufferGeometry[] = []
-    for (const list of this.chunks.values()) {
+    const parts: { mesh: THREE.Mesh; from: number; first: number }[] = []
+    for (const [key, list] of [...this.chunks].sort((a, b) => a[0] - b[0])) {
       const g = mergeGeometries(list)
       const mesh = new THREE.Mesh(g, mat)
       mesh.customDepthMaterial = depth; mesh.castShadow = mesh.receiveShadow = true
-      scene.add(mesh); all.push(g)
+      scene.add(mesh); all.push(g); parts.push({ mesh, from: key * 45, first: 0 })
     }
     if (this.edges.length) {
       const g = new THREE.BufferGeometry()
@@ -193,10 +194,11 @@ export class Batch {
     let sum = 0
     for (const g of all) { const p = g.attributes.position; for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); const flat = g.attributes.aG.getY(i) < -200 ? 0.25 : 1; sum += b.sub(a).cross(c.sub(a)).length() * 0.5 * flat; area.push(sum); tri.push([g, i]) } }
     const P = new Float32Array(o.points * 3), A = new Float32Array(o.points * 3)
-    let k = 0
+    let k = 0, now = -1
     for (let n = 0; n < o.points; n++) {
       const want = ((n + Math.random()) / o.points) * sum
       while (k < area.length - 1 && area[k] < want) k++
+      while (now < parts.length - 1 && (now < 0 || all[now] !== tri[k][0])) { now++; parts[now].first = n }
       const [g, i] = tri[k], p = g.attributes.position, G = g.attributes.aG
       let r1 = Math.random(), r2 = Math.random(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2 }
       a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a)
@@ -210,6 +212,13 @@ export class Batch {
     const pts = new THREE.Points(pg, scan(u, o))
     pts.frustumCulled = false; pts.renderOrder = 2
     scene.add(pts)
+    for (let i = now + 1; i < parts.length; i++) parts[i].first = o.points
+    /** Leave out everything behind the car or lost in the fog. */
+    return (from: number, to: number) => {
+      let first = o.points, last = 0
+      parts.forEach((p, i) => { const on = p.from + 45 + 12 > from && p.from < to; p.mesh.visible = on; if (on) { first = Math.min(first, p.first); last = Math.max(last, parts[i + 1]?.first ?? o.points) } })
+      pg.setDrawRange(first, Math.max(0, last - first))
+    }
   }
 }
 
