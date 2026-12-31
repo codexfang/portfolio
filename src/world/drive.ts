@@ -16,29 +16,34 @@ import { SIDE, accents, makeWorld, type World } from './worlds'
  * other side of it. Every section of the page is a screen standing at a stop: it's
  * placed by the same camera as the street, and sits flat and sharp once you've parked.
  */
-type Stop = { el: HTMLElement; id: string; s: number; side: number; w: number; h: number; left: number; top: number; from: number; to: number; over: number; cam: THREE.Matrix4; at: THREE.Matrix4 }
+type Stop = { el: HTMLElement; id: string; s: number; side: number; w: number; h: number; left: number; top: number; from: number; to: number; over: number; fit: number; cam: THREE.Matrix4; at: THREE.Matrix4 }
 export type Status = { s: number; index: number; mph: number; busy: boolean; world: number }
 export type Drive = ReturnType<typeof startDrive>
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k) }
 const unsmooth = (x: number) => 0.5 - Math.sin(Math.asin(1 - 2 * clamp(x)) / 3)
+/** The same two shapes the stylesheet uses: taller than wide, and a phone on its side. */
+const TALL = '(max-width: 800px) and (max-aspect-ratio: 13/10), (max-aspect-ratio: 1/1)', SHORT = '(max-height: 520px) and (min-aspect-ratio: 13/10)'
 const REACH = 11 // how far in front of a parked camera its screen stands
 
-export const whereIs = (id: string) => ({ top: STOP.top, about: STOP.about, skills: STOP.skills, experience: STOP.experience, contact: CONTACT } as Record<string, number>)[id]
-  ?? (projects.findIndex((p) => p.slug === id) >= 0 ? PROJECT[projects.findIndex((p) => p.slug === id)] : STOP.role(roles.findIndex((r) => r.slug === id)))
+export const whereIs = (id: string) => {
+  const p = projects.findIndex((q) => id.startsWith(q.slug))
+  return ({ top: STOP.top, about: STOP.about, skills: STOP.skills, experience: STOP.experience, contact: CONTACT } as Record<string, number>)[id]
+    ?? (p >= 0 ? PROJECT[p][id.endsWith('-build') ? 1 : 0] : STOP.role(roles.findIndex((r) => r.slug === id)))
+}
 
 export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElement; onReady: () => void; onStatus: (s: Status) => void; onFail: () => void }) {
   await Promise.all(['700 40px Chakra', '600 40px Chakra'].map((f) => document.fonts.load(f))).catch(() => {})
   const html = document.documentElement, lite = Math.min(innerWidth, innerHeight) < 700
   const renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: false, powerPreference: 'high-performance' })
-  renderer.autoClear = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05
+  renderer.autoClear = false; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 900), dprU = { value: 1 }
 
   // ---- Worlds and gates
   const worlds: (World | undefined)[] = [], need = (i: number) => (worlds[i] ??= makeWorld(i, renderer, lite, dprU))
   need(0)
-  const names = ['Skills', 'Experience', 'Alterect', 'Stratus', 'Get in touch']
+  const names = ['Experience', 'Alterect', 'Stratus', 'Skills', 'Contact']
   const gates = GATES.map((s, i) => {
     const g = new THREE.Group(), p = place(s, 0, 4.4), h = spot(s).h, color = new THREE.Color(accents[i + 1])
     g.position.copy(p); g.rotation.y = -h
@@ -67,7 +72,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
 
   // ---- Car
   const car = makeCar('#f4f7ff', '#3df58b', true), rig = new THREE.Group()
-  const plate = lettering(['JASON F'], { color: '#0b0e16', bg: '#ffffff', width: 0.62 }); plate.position.set(-2.345, 0.64, 0); plate.rotation.y = -Math.PI / 2; car.tilt.add(plate)
+  const plate = lettering(['JASON'], { color: '#0b0e16', bg: '#ffffff', width: 0.56 }); plate.position.set(-2.345, 0.64, 0); plate.rotation.y = -Math.PI / 2; car.tilt.add(plate)
   const lineN = 150, lp = new Float32Array(lineN * 6)
   for (let k = 0; k < lineN; k++) { const a = Math.random() * 6.283, r = 5 + Math.random() * 11, z = Math.random(); lp.set([a, r, z, a, r, z + 10], k * 6) }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(lp, 3))
@@ -79,36 +84,49 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   rig.add(car.group, streaks)
 
   // ---- Picture
-  let w = 1, h = 1, cur = 0, opening = 0
+  let w = 1, h = 1, cur = 0, opening = 0, tick = 0, still = false
+  const fresh = new Set<number>(), rim = new THREE.Vector3()
   class WorldPass extends Pass {
     constructor() { super(); this.needsSwap = false }
     render(r: THREE.WebGLRenderer, _w: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget) {
       r.setRenderTarget(read); r.clippingPlanes = never; r.clear()
-      const here = need(cur)
+      const here = need(cur); tick++
       if (opening > 0.001 && cur < 5) {
-        const next = need(cur + 1), g = gates[cur]
-        r.clippingPlanes = [g.plane]; next.scene.add(rig); next.sky.position.copy(camera.position)
-        r.render(next.scene, camera); r.clippingPlanes = never; r.clearDepth()
-        hole.position.copy(g.p); hole.quaternion.copy(g.g.quaternion); hole.scale.setScalar(8.1 * opening); r.render(holeScene, camera)
+        // The next world is drawn only inside the box its opening covers on screen.
+        const next = need(cur + 1), g = gates[cur], R = 8.1 * opening; let x0 = 1, x1 = -1, y0 = 1, y1 = -1, all = false
+        for (let k = 0; k < 12; k++) { rim.set(Math.cos(k * 0.5236) * R * 1.04, Math.sin(k * 0.5236) * R * 1.04, 0).applyMatrix4(g.g.matrixWorld).applyMatrix4(camera.matrixWorldInverse); if (rim.z > -0.5) { all = true; break } rim.applyMatrix4(camera.projectionMatrix); x0 = Math.min(x0, rim.x); x1 = Math.max(x1, rim.x); y0 = Math.min(y0, rim.y); y1 = Math.max(y1, rim.y) }
+        if (all) { x0 = y0 = -1; x1 = y1 = 1 }
+        const c = (v: number) => clamp(v * 0.5 + 0.5), W = read.width, H = read.height, sx = Math.floor(c(x0) * W), sy = Math.floor(c(y0) * H), sw = Math.ceil(c(x1) * W) - sx, sh = Math.ceil(c(y1) * H) - sy
+        if (sw > 0 && sh > 0) {
+          read.scissor.set(sx, sy, sw, sh); read.scissorTest = true; r.setRenderTarget(read)
+          r.shadowMap.needsUpdate = !fresh.has(cur + 1) || tick % 6 === 3; fresh.add(cur + 1)
+          r.clippingPlanes = [g.plane]; next.scene.add(rig); next.sky.position.copy(camera.position); r.render(next.scene, camera); r.clippingPlanes = never
+          read.scissorTest = false; r.setRenderTarget(read); r.clearDepth()
+        }
+        hole.position.copy(g.p); hole.quaternion.copy(g.g.quaternion); hole.scale.setScalar(R); r.render(holeScene, camera)
       }
+      // Shadows change slowly, so they don't need drawing on every frame.
+      r.shadowMap.needsUpdate = !fresh.has(cur) || tick % (still ? 5 : 2) === 0; fresh.add(cur)
       here.scene.add(rig); here.sky.position.copy(camera.position); r.render(here.scene, camera)
     }
   }
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: lite ? 2 : 4 }))
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.5, 1)
+  const full = bloom.setSize.bind(bloom); bloom.setSize = (x, y) => full(x / 2, y / 2) // a glow is soft anyway
   composer.addPass(new WorldPass()); composer.addPass(bloom); composer.addPass(new OutputPass())
   let tier = Number(html.dataset.quality ?? 0), spent = 0, frames = 0
   const locked = 'quality' in html.dataset
   function resize() {
-    const dpr = Math.min(devicePixelRatio, [lite ? 1.6 : 1.75, 1.1, 0.8, 0.6][tier])
-    w = Math.max(1, o.canvas.clientWidth); h = Math.max(1, o.canvas.clientHeight); dprU.value = dpr
+    w = Math.max(1, o.canvas.clientWidth); h = Math.max(1, o.canvas.clientHeight)
+    // A budget of pixels, whatever the size of the screen
+    const dpr = Math.min(devicePixelRatio, 1.75, Math.sqrt([lite ? 0.9e6 : 2.3e6, 1.5e6, 0.95e6, 0.32e6][tier] / (w * h))); dprU.value = dpr
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h)
-    bloom.enabled = tier < 2; renderer.shadowMap.enabled = tier < 3
+    bloom.enabled = tier < 3; renderer.shadowMap.enabled = tier < 3; fresh.clear()
   }
 
   // ---- Stops
-  const stops: Stop[] = ([...o.world.children] as HTMLElement[]).map((el) => ({ el, id: el.id, s: whereIs(el.id), side: SIDE[el.id] ?? 0, w: 0, h: 0, left: 0, top: 0, from: 0, to: 0, over: 0, cam: new THREE.Matrix4(), at: new THREE.Matrix4() }))
-  let vw = 1, vh = 1, small = false, shift = 0, page = 0, length = 1
+  const stops: Stop[] = ([...o.world.children] as HTMLElement[]).map((el) => ({ el, id: el.id, s: whereIs(el.id), side: SIDE[el.id] ?? 0, w: 0, h: 0, left: 0, top: 0, from: 0, to: 0, over: 0, fit: 1, cam: new THREE.Matrix4(), at: new THREE.Matrix4() }))
+  let vw = 1, vh = 1, small = false, short = false, shift = 0, page = 0, length = 1
   const probe = new THREE.Object3D(), tmp = new THREE.Vector3(), aim = new THREE.Vector3(), M = new THREE.Matrix4(), P = new THREE.Matrix4(), V = new THREE.Matrix4()
   const baseFov = () => (small ? 60 : 50)
   const look = (from: THREE.Vector3, to: THREE.Vector3) => { M.lookAt(from, to, probe.up); probe.position.copy(from); probe.quaternion.setFromRotationMatrix(M) }
@@ -118,31 +136,47 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     if (st.id === 'top') {
       const back = small ? 9.6 : 7.4, x = small ? -4.2 : -3.6; place(0, x, small ? 2 : 1.5, tmp); tmp.x += Math.sin(p.h) * back; tmp.z -= Math.cos(p.h) * back
       place(0, 0, 0, aim); const dir = aim.clone().sub(tmp).setY(0).normalize(), left = new THREE.Vector3(dir.z, 0, -dir.x)
-      aim.addScaledVector(left, small ? 0.2 : 2); aim.y += small ? 3 : 2.3; look(tmp, aim)
+      aim.addScaledVector(left, small ? 0.2 : short ? 3.2 : 2); aim.y += small ? 4 : short ? 2.3 : 2.8; look(tmp, aim)
     } else {
       place(st.s - 9.5, st.side * -4.4, 3.5, tmp); tmp.y = Math.max(tmp.y, p.y + 2.9)
-      const a = p.h + st.side * (small ? 0.52 : st.w > vw * 0.5 ? 0.2 : 0.33); aim.set(tmp.x + Math.sin(a) * 10, tmp.y - (small ? 0.2 : 0.35), tmp.z - Math.cos(a) * 10); look(tmp, aim)
+      const a = p.h + st.side * (small ? 0.52 : 0.33 - clamp((st.w / vw - 0.45) / 0.3) * 0.23); aim.set(tmp.x + Math.sin(a) * 10, tmp.y - (small ? 0.2 : 0.35), tmp.z - Math.cos(a) * 10); look(tmp, aim)
     }
     probe.updateMatrix()
     return probe.matrix.clone()
   }
   function measure() {
-    vw = Math.max(1, html.clientWidth); vh = Math.max(1, innerHeight); small = vw < 800
-    shift = small ? 0.2 : 0
-    const top = small ? 98 : 88, room = vh - top - (small ? 80 : 84), F = vh / 2 / Math.tan((baseFov() * Math.PI) / 360)
+    vw = Math.max(1, html.clientWidth); vh = Math.max(1, innerHeight)
+    small = matchMedia(TALL).matches; short = matchMedia(SHORT).matches; shift = small ? 0.2 : 0
+    // Leave room for whatever the header and the buttons take up on this screen
+    const dash = document.querySelector<HTMLElement>('.dash')!, hud = document.querySelector<HTMLElement>('.hud')!, gap = small || short ? 9 : 14
+    const top = dash.offsetHeight + gap, room = Math.max(120, vh - top - hud.offsetHeight - parseFloat(getComputedStyle(hud).bottom || '0') - gap), F = vh / 2 / Math.tan((baseFov() * Math.PI) / 360), edge = parseFloat(getComputedStyle(dash).paddingLeft)
     let y = 0
     stops.forEach((s, i) => {
-      s.w = s.el.offsetWidth; s.h = s.el.offsetHeight
-      const start = small && s.h > room * 0.6 && s.id !== 'top' ? room * 0.34 : 0
-      s.over = Math.max(0, start + s.h - room)
-      s.left = s.side && !small ? (s.side > 0 ? Math.max(20, vw * 0.04) : vw - s.w - Math.max(20, vw * 0.04)) : (vw - s.w) / 2
-      s.top = top + (s.over ? start : s.id === 'top' ? (room - s.h) * (small ? 0.12 : 0.22) : small ? room - s.h : (room - s.h) / 2)
+      s.el.style.width = ''
+      let w0 = s.el.offsetWidth, h0 = s.el.offsetHeight; const home = s.id === 'top'
+      // Computers: scale to fit, so nothing scrolls. Tablets: scale up to fill the width. Phones: full-size text, and long screens scroll.
+      const size = (w: number, h: number) => small ? clamp(Math.min((room * (home ? 0.7 : 0.86)) / h, (vw - edge * 2) / w), 1, 1.5)
+        : Math.max(short ? 0.84 : 0.6, Math.min(home || short ? 1 : 1.25, room / h, (home || short ? vw - edge * 2 : vw * 0.84) / w))
+      s.fit = size(w0, h0)
+      // One that's too tall gets wider first, which keeps its text large.
+      if (!small && !home && room / h0 < 0.98) {
+        const first = w0; let best = w0, most = room / h0
+        for (const k of [1.12, 1.25, 1.4, 1.6, 1.8, 2.05]) {
+          s.el.style.width = `${Math.round(first * k)}px`; const w = s.el.offsetWidth, h = s.el.offsetHeight, f = Math.min(1.25, room / h, (short ? vw - edge * 2 : vw * 0.84) / w)
+          if (f > Math.min(most, 1.25) * 1.015) { most = f; best = Math.round(first * k) }
+        }
+        s.el.style.width = best === first ? '' : `${best}px`; w0 = s.el.offsetWidth; h0 = s.el.offsetHeight; s.fit = size(w0, h0)
+      }
+      s.w = w0 * s.fit; s.h = h0 * s.fit
+      s.over = Math.max(0, s.h - room); if (s.over < 2) s.over = 0
+      s.left = s.side && !small && s.w < vw * 0.9 ? (s.side > 0 ? edge : vw - s.w - edge) : (vw - s.w) / 2
+      s.top = top + (s.over ? 0 : home ? (room - s.h) * (small ? 0.22 : 0.62) : small ? room - s.h : (room - s.h) / 2)
       const next = stops[i + 1]
-      s.from = y; s.to = y + s.over + vh * (i === 0 ? 0.1 : 0.32)
-      y = s.to + (next ? vh * clamp(((next.s - s.s) / 58) * 0.95, 0.9, 2.3) : 0)
+      s.from = y; s.to = y + s.over + vh * (i === 0 ? 0.06 : 0.2)
+      y = s.to + (next ? vh * clamp((next.s - s.s) / 52, 0.64, 1.4) : 0)
       s.cam = parked(s)
       const k = REACH / F, dy = (s.id === 'top' ? 0 : shift) * vh
-      s.at.copy(s.cam).multiply(M.makeTranslation((s.left - vw / 2) * k, -(s.top - vh / 2 + dy) * k, -REACH)).multiply(P.makeScale(k, -k, k))
+      s.at.copy(s.cam).multiply(M.makeTranslation((s.left - vw / 2) * k, -(s.top - vh / 2 + dy) * k, -REACH)).multiply(P.makeScale(k * s.fit, -k * s.fit, k))
     })
     const end = stops[stops.length - 1]; end.to = end.from + end.over
     length = end.to
@@ -166,40 +200,43 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   // The page itself never scrolls while driving. `page` is how far along you would have scrolled.
   const jump = (y: number) => { page = clamp(y, 0, length) }
   let y = 0, m = 0, was = 0, v = 0, mph = 0, rush = 0, focus = 1, time = 0, last = 0, frame = 0, dead = false, active = 0
-  let lane = 0, laneV = 0, steer = 0, roll = 0, dive = 0, quiet = 0, seen = 0, way = 1, held = false, gas = 0, push = 0
+  let lane = 0, laneV = 0, steer = 0, roll = 0, dive = 0, quiet = 0, seen = 0, way = 1, held = false, gas = 0, hold = 0, cruise = 0
   let swipe: { x: number; y: number; id: number; on: boolean; at: number } | null = null, fling = 0
-  let auto: { from: number; to: number; stop: Stop; t: number; d: number; y: number } | null = null
+  let auto: { from: number; to: number; stop: Stop; t: number; d: number; y: number; rolling: number } | null = null
   const keys = new Set<string>(), mouse = { x: 0, y: 0, tx: 0, ty: 0 }
   const pos = new THREE.Vector3(), eye = new THREE.Vector3(), turn = new THREE.Quaternion(), clean = new THREE.Object3D(), carAt = new THREE.Vector3()
 
   function steerAndPedal(dt: number) {
+    // Hold the pedal and the car keeps going, straight past every stop, until you let go.
     const go = (keys.has('go') ? 1 : 0) - (keys.has('back') ? 1 : 0)
-    gas += (go - gas) * (1 - Math.exp(-dt * (go ? 2.2 : 7)))
-    if (Math.abs(gas) > 0.02 && !auto) {
-      const at = locate(page), s = stops[at.i], step = gas * vh * (at.reading && s.over ? 0.75 : 1.25) * dt
-      push += step
-      const whole = Math.trunc(push), stopAt = stops.find((q) => !q.over && whole > 0 && page < rest(q) && page + whole >= rest(q) && q.s > 0)
-      if (stopAt) { jump(rest(stopAt)); keys.delete('go'); gas = 0; push = 0 } else if (whole) { push -= whole; jump(page + whole) }
+    if (go) { if (!gas) auto = null; hold += dt; gas += (go * (21 + Math.min(15, hold * 5)) - gas) * (1 - Math.exp(-dt * 2.6)); m = clamp(m + gas * dt, 0, CONTACT); way = go; if (m <= 0 || m >= CONTACT) gas = 0.001 * go }
+    else if (gas) { // pull in at the next stop
+      const list = way > 0 ? stops : [...stops].reverse(), s = list.find((q) => (q.s - m) * way > Math.min(9, Math.abs(gas) * 0.3)) ?? list[list.length - 1]
+      gas = 0; hold = 0; page = clamp(pageAt(m), 0, length); begin(s)
     }
+    cruise += ((go ? 1 : 0) - cruise) * (1 - Math.exp(-dt * 3))
     const want = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0), moving = clamp(Math.abs(v) / 9)
     steer += (want * moving - steer) * (1 - Math.exp(-dt * 7))
     laneV += (steer * 9 - laneV) * (1 - Math.exp(-dt * 5))
     lane += laneV * dt
     if (Math.abs(lane) > 3.7) { lane = Math.sign(lane) * 3.7; laneV *= -0.25 }
-    const near = stops.some((s) => Math.abs(s.s - m) < 14)
+    const near = cruise < 0.1 && stops.some((s) => Math.abs(s.s - m) < 12)
     if (!want && (near || moving > 0.2)) lane *= Math.exp(-dt * (near ? 2.6 : 0.35)) // self-driving takes the lane back
   }
   function finish(ms: number) {
     // Stopped between two stops? The car drives the rest of the way itself.
     if (Math.abs(page - seen) > 0.5) { way = page > seen ? 1 : -1; seen = page; quiet = 0 } else quiet += ms / 1000
-    if (auto || held || keys.has('go') || keys.has('back') || quiet < 0.45) return
+    if (auto || held || keys.has('go') || keys.has('back') || quiet < 0.3) return
     const p = locate(page)
     if (!p.reading) begin(stops[way > 0 ? Math.min(p.i + 1, stops.length - 1) : p.i])
   }
   function begin(stop: Stop, y = rest(stop)) {
     const far = Math.abs(stop.s - m)
     if (far < 0.5) { jump(y); return }
-    auto = { from: m, to: stop.s, stop, t: 0, d: clamp(1.3 + far / 34, 1.5, 3.2) + clamp((far - 70) / 260, 0, 3), y }
+    const d = clamp(1.05 + far / 28, 1.35, 2.8) + clamp((far - 60) / 210, 0, 3)
+    // Already rolling? Keep that speed and brake from it.
+    const rolling = Math.abs(v) > 5 && Math.sign(v) === Math.sign(stop.s - m) ? Math.abs(v) : 0
+    auto = { from: m, to: stop.s, stop, t: 0, d: rolling ? Math.min(d, (2.7 * far) / rolling) : d, y, rolling }
   }
   function knockOver(world: World, dt: number) {
     const p = spot(m)
@@ -228,17 +265,20 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     let at = locate(y)
     if (auto) {
       auto.t += clamp(ms / 1000, 0.002, 0.2)
-      const k = clamp(auto.t / auto.d), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
+      const k = clamp(auto.t / auto.d), n = (auto.rolling * auto.d) / Math.max(1, Math.abs(auto.to - auto.from)), e = auto.rolling ? n * (k ** 3 - 2 * k * k + k) + 3 * k * k - 2 * k ** 3 : k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
       m = auto.from + (auto.to - auto.from) * e
       y = pageAt(clamp(m, 0, CONTACT)); jump(y); seen = page; quiet = 0; at = { ...locate(y), s: m, reading: false }
       if (k === 1) { y = auto.y; jump(y); seen = page; auto = null; at = locate(y) }
+    } else if (gas) {
+      y = pageAt(m); jump(y); seen = page; quiet = 0; at = { ...locate(y), s: m, reading: false }
     } else {
       y += (page - y) * (1 - Math.exp(-dt * 8)); if (Math.abs(page - y) < 0.3) y = page
       at = locate(y); m = at.s
     }
+    still = Math.abs(m - was) < 0.002
     const speed = clamp((m - was) / dt, -400, 400), dv = speed - v; was = m
     v += dv * (1 - Math.exp(-dt * 12))
-    rush += (clamp((Math.abs(v) - 14) / 70) - rush) * (1 - Math.exp(-dt * 5)); mph += (Math.min(188, Math.abs(v) * 2.237) - mph) * (1 - Math.exp(-dt * 8))
+    rush += (clamp((Math.abs(v) - 9) / 50) - rush) * (1 - Math.exp(-dt * 5)); mph += (Math.min(188, Math.abs(v) * 2.237) - mph) * (1 - Math.exp(-dt * 8))
     focus += ((at.reading ? 1 : 0) - focus) * (1 - Math.exp(-dt * (at.reading ? 7 : 14)))
     mouse.x += (mouse.tx - mouse.x) * (1 - Math.exp(-dt * 4)); mouse.y += (mouse.ty - mouse.y) * (1 - Math.exp(-dt * 4))
 
@@ -257,7 +297,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     let pull = 0
     for (const s of stops) {
       if (show && s !== show && Math.abs(auto!.from - s.s) > 1) continue
-      const d = m - s.s, k = smooth(1 - (d < 0 ? -d / 21 : d / (s.s === 0 ? 24 : 15)))
+      const d = m - s.s, k = smooth(1 - (d < 0 ? -d / 19 : d / (s.s === 0 ? 22 : 13))) * (s.s === 0 ? 1 : 1 - cruise * 0.72)
       if (k <= 0) continue
       s.cam.decompose(tmp, probe.quaternion, probe.scale)
       if (s.s === 0) { // swing round the car from its nose to its tail
@@ -277,7 +317,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     cur = 0
     for (const g of gates) { const d = m - g.s; if (d > 40 || (d > -40 && tmp.copy(camera.position).sub(g.p).dot(g.fwd) > -0.7)) cur++ }
     const g = gates[cur]
-    opening = g ? smooth((86 - (g.s - m)) / 48) : 0
+    opening = g ? smooth((62 - (g.s - m)) / 34) : 0
     const world = need(cur); world.update(time, dt, m)
     const lit = (q: World) => { place(m + 14, 0, 0, tmp); q.sun.target.position.copy(tmp); q.sun.position.copy(tmp).add(q.sun.userData.dir); q.lamp.position.copy(carAt).add(tmp.set(Math.sin(p.h) * 2, 1, -Math.cos(p.h) * 2)); place(m + 22, lane, 0, q.lamp.target.position); q.fill.position.copy(camera.position).lerp(carAt, 0.35); q.fill.position.y += 2.6 }
     lit(world); knockOver(world, dt)
@@ -290,11 +330,11 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     bloom.strength = world.bloom + rush * 0.25
     composer.render(dt)
     screens(at)
-    o.onStatus({ s: m, index: active, mph, busy: small && at.reading && stops[at.i].over > 0 && at.pan < stops[at.i].over - 4, world: cur })
+    o.onStatus({ s: m, index: active, mph, busy: (small || short) && at.reading && stops[at.i].over > 0 && at.pan < stops[at.i].over - 4, world: cur })
     // Slow computer? Draw with less detail, sooner the slower it is. Too slow even then: show the plain page.
     if (!locked && 'built' in html.dataset && last) {
       spent += ms; frames++
-      if (frames === 40 || spent > 2600) { const each = spent / frames; spent = frames = 0; if (each > 28) { if (tier < 3) { tier = Math.min(3, tier + (each > 90 ? 2 : 1)); resize() } else if (each > 260) throw new Error('Too slow for 3D here') } }
+      if (frames === 40 || spent > 2600) { const each = spent / frames; spent = frames = 0; if (each > 21) { if (tier < 3) { tier = Math.min(3, tier + (each > 90 ? 2 : 1)); resize() } else if (each > 260) throw new Error('Too slow for 3D here') } }
     }
   }
 
@@ -304,13 +344,13 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     stops.forEach((s, i) => {
       const d = s.s - m, st = s.el.style, near = Math.abs(d)
       if (near < best) { best = near; active = i }
-      const seen = auto && s !== auto.stop && Math.abs(auto.from - s.s) > 1 ? 0 : d > 0 ? smooth((52 - d) / 22) : 1 - smooth((-d - (s.s === 0 ? 0.6 : 3)) / (s.s === 0 ? 7 : 9))
+      const seen = auto && s !== auto.stop && Math.abs(auto.from - s.s) > 1 ? 0 : d > 0 ? smooth((35 - d) / 13) : 1 - smooth((-d - (s.s === 0 ? 0.6 : 2)) / 7)
       const pan = i === at.i && at.reading ? at.pan : d > 0 ? 0 : s.over
       if (seen <= 0.01) { if (st.opacity !== '0') { st.opacity = '0'; st.transform = 'translate(-300vw, 0)'; st.pointerEvents = 'none'; s.el.removeAttribute('data-on') } return }
-      if (at.reading && i === at.i && focus > 0.985) st.transform = `translate(${Math.round(s.left)}px, ${Math.round(s.top - pan)}px)`
+      if (at.reading && i === at.i && focus > 0.985) st.transform = `translate(${Math.round(s.left)}px, ${Math.round(s.top - pan)}px)${s.fit === 1 ? '' : ` scale(${s.fit.toFixed(4)})`}`
       else {
         // Page pixels → the screen's place in the world → this camera → page pixels
-        E.makeTranslation(0, -pan, 0); S.set(vw / 2, 0, 0, vw / 2, 0, -vh / 2, 0, vh / 2, 0, 0, 1, 0, 0, 0, 0, 1)
+        E.makeTranslation(0, -pan / s.fit, 0); S.set(vw / 2, 0, 0, vw / 2, 0, -vh / 2, 0, vh / 2, 0, 0, 1, 0, 0, 0, 0, 1)
         const e = S.multiply(P).multiply(s.at).multiply(E).elements
         st.transform = `matrix3d(${e.map((n) => n.toFixed(9)).join(',')})`
       }
@@ -329,16 +369,17 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     return true
   }
   const free = () => { if (auto) { auto = null; seen = page } quiet = 0; fling = 0 }
-  const typing = (e: Event) => (e.target as HTMLElement).closest?.('input, textarea, select')
+  const dialog = () => !!document.querySelector('dialog[open]')
+  const typing = (e: Event) => dialog() || (e.target as HTMLElement).closest?.('input, textarea, select')
   const KEY: Record<string, string> = { ArrowUp: 'go', w: 'go', W: 'go', ArrowDown: 'back', s: 'back', S: 'back', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' }
   listen(document, 'click', (e: MouseEvent) => {
-    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]'); if (!a || e.metaKey || e.ctrlKey) return
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return
     if (go(a.hash.slice(1))) { e.preventDefault(); try { history.replaceState(null, '', a.hash) } catch { /* embedded page */ } }
   })
   const scrolls = (t: EventTarget | null) => { const a = (t as HTMLElement).closest?.('textarea'); return !!a && a.scrollHeight > a.clientHeight + 2 }
-  listen(window, 'wheel', (e: WheelEvent) => { if (e.ctrlKey || scrolls(e.target)) return; e.preventDefault(); free(); jump(page + e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? vh : 1)) }, { passive: false })
+  listen(window, 'wheel', (e: WheelEvent) => { if (e.ctrlKey || dialog() || scrolls(e.target)) return; e.preventDefault(); free(); jump(page + e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? vh : 1)) }, { passive: false })
   listen(window, 'touchstart', (e: TouchEvent) => {
-    if ((e.target as HTMLElement).closest?.('.hud') || scrolls(e.target) || e.touches.length > 1) { swipe = null; return }
+    if (dialog() || (e.target as HTMLElement).closest?.('.hud') || scrolls(e.target) || e.touches.length > 1) { swipe = null; return }
     const t = e.touches[0]; free(); held = true; swipe = { x: t.clientX, y: t.clientY, id: t.identifier, on: false, at: performance.now() }
   }, { passive: true })
   listen(window, 'touchmove', (e: TouchEvent) => {
@@ -373,7 +414,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   // Tabbing to something on a screen up ahead drives there first
   listen(o.world, 'focusin', (e: FocusEvent) => {
     const el = e.target as HTMLElement, s = stops.find((q) => q.el.contains(el)); if (!s || !el.matches(':focus-visible')) return
-    const r = el.getBoundingClientRect(); if (stops[active] === s && r.top > 90 && r.bottom < vh - 40) return
+    const r = el.getBoundingClientRect(); if (stops[active] === s && r.top > 60 && r.bottom < vh - 20) return
     let n: HTMLElement | null = el, inside = 0; while (n && n !== s.el) { inside += n.offsetTop; n = n.offsetParent as HTMLElement | null }
     go(s.id, true, Math.max(1, inside - vh * 0.35))
   })
@@ -383,8 +424,8 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     measure(); const to = parkedHere ? s.from + part * (s.to - s.from) : pageAt(m0); jump(to); y = page; seen = page
   }
   // A phone's keyboard and address bar change only the height. Ignore those.
-  listen(window, 'resize', () => { if (matchMedia('(hover: none)').matches && innerWidth === width && vh > 10) return; width = innerWidth; keep() })
-  const fit = new ResizeObserver(() => { if (stops.some((s) => Math.abs(s.h - s.el.offsetHeight) > 2 || Math.abs(s.w - s.el.offsetWidth) > 2)) keep() })
+  listen(window, 'resize', () => { if (matchMedia('(hover: none)').matches && innerWidth === width && /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '')) return; width = innerWidth; keep() })
+  const fit = new ResizeObserver(() => { if (stops.some((s) => Math.abs(s.h - s.el.offsetHeight * s.fit) > 3 || Math.abs(s.w - s.el.offsetWidth * s.fit) > 3)) keep() })
 
   function close() {
     if (dead) return; dead = true; cancelAnimationFrame(frame); fit.disconnect(); on.forEach(([t, n, f, x]) => t.removeEventListener(n, f, x))
@@ -405,8 +446,13 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   stops.forEach((s) => fit.observe(s.el))
   listen(document, 'visibilitychange', () => { cancelAnimationFrame(frame); last = 0; if (!document.hidden && !dead) frame = requestAnimationFrame(loop) })
   o.onReady(); frame = requestAnimationFrame(loop)
+  // Draw each new world once, tiny and unseen, so the first real look at it doesn't stutter
+  const speck = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), warm = (q: World) => {
+    const back: THREE.Object3D[] = [], hidden: THREE.Object3D[] = []; q.scene.traverse((x) => { if (x.frustumCulled) { x.frustumCulled = false; back.push(x) } if (!x.visible) { x.visible = true; hidden.push(x) } })
+    renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(speck); renderer.render(q.scene, camera); renderer.setRenderTarget(null); back.forEach((x) => { x.frustumCulled = true }); hidden.forEach((x) => { x.visible = false })
+  }
   // Build the worlds ahead while you look at the first one
-  void (async () => { for (let i = 1; i < 6; i++) { await new Promise((r) => setTimeout(r, 160)); if (dead) return; try { const q = need(i); await renderer.compileAsync(q.scene, camera) } catch (e) { return fail(e) } } html.dataset.built = '' })()
+  void (async () => { for (let i = 1; i < 6; i++) { await new Promise((r) => setTimeout(r, 160)); if (dead) return; try { const q = need(i); await renderer.compileAsync(q.scene, camera); warm(q) } catch (e) { return fail(e) } } html.dataset.built = ''; dispatchEvent(new Event('built')) })()
 
   return { go, next: () => { const s = stops[Math.min(stops.length - 1, active + 1)]; begin(s) }, close }
 }
