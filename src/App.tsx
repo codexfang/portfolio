@@ -86,7 +86,7 @@ const Stops = memo(function Stops({ world, connect }: { world: RefObject<HTMLEle
           <p className="job">{r.role}</p>
           <p className="when"><span>{r.type}</span><span>{datesOf(r)}</span></p>
           <p>{r.text}</p>
-          {r.links && <p className="row">{r.links.map((l) => <a key={l.url} href={l.url}>{l.label}</a>)}</p>}
+          {r.links && <p className="row">{r.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener">{l.label}</a>)}</p>}
           <Back from={r.slug} />
         </article>
       ))}
@@ -100,7 +100,7 @@ const Stops = memo(function Stops({ world, connect }: { world: RefObject<HTMLEle
                 <h2>{p.title}</h2>
                 <p className="job">{p.line}</p>
                 <p>{p.text}</p>
-                <p className="row">{p.links.map((l) => <a key={l.url} href={l.url}>{l.label}</a>)}</p>
+                <p className="row">{p.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener">{l.label}</a>)}</p>
               </div>
               <div className="demo"><Demo /></div>
               <Back from={p.slug} />

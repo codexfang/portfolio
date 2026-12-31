@@ -7,7 +7,7 @@ const ways = [
   { name: 'Email', url: `mailto:${site.email}`, Icon: Mail }, { name: 'LinkedIn', url: site.linkedin, Icon: Linkedin }, { name: 'GitHub', url: site.github, Icon: Github },
 ]
 function Ways() {
-  return <ul className="ways">{ways.map(({ name, url, Icon }) => <li key={name}><a href={url} rel={name === 'Email' ? undefined : 'me'} aria-label={name} title={name}><Icon aria-hidden="true" strokeWidth={1.75} /></a></li>)}</ul>
+  return <ul className="ways">{ways.map(({ name, url, Icon }) => <li key={name}><a href={url} {...(name !== 'Email' && { target: '_blank', rel: 'me noopener' })} aria-label={name} title={name}><Icon aria-hidden="true" strokeWidth={1.75} /></a></li>)}</ul>
 }
 
 function Form({ rows }: { rows: number }) {
