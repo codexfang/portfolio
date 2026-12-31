@@ -268,8 +268,11 @@ export class Cell {
     this.wake()
   }
   private wake() {
-    if (!this.frame && this.visible && !document.hidden && !this.dead) this.frame = requestAnimationFrame(this.loop)
+    if (!this.frame && this.visible && this.parked() && !document.hidden && !this.dead) this.frame = requestAnimationFrame(this.loop)
   }
+
+  /** On the 3D road, only run while the car is parked here. Two scenes at once is slow. */
+  private parked() { return !document.documentElement.classList.contains('drive') || !!this.canvas.closest('[data-on]') }
 
   private resize() {
     // Layout size, not screen size: the sign this sits on may be far down the road.
@@ -351,6 +354,8 @@ export class Cell {
       })
     })
     on(document, 'visibilitychange', () => { this.last = 0; this.wake() })
+    const stop = this.canvas.closest('.stop'), mo = new MutationObserver(() => { this.last = 0; this.wake() })
+    if (stop) { mo.observe(stop, { attributes: true, attributeFilter: ['data-on'] }); on(window, 'pagehide', () => mo.disconnect()) }
     const io = new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; this.last = 0; this.wake() })
     io.observe(c)
     const ro = new ResizeObserver(() => this.resize())
