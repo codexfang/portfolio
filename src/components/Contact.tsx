@@ -17,7 +17,7 @@ function Form({ rows }: { rows: number }) {
     const form = e.currentTarget
     const body = new FormData(form)
     body.set('access_key', site.form.key)
-    body.set('subject', `New message from ${body.get('name')} on fangux.com`)
+    body.set('subject', `New message from ${body.get('name')} on jasonships.com`)
     if (!body.get('botcheck')) body.delete('botcheck') // people never see this field, bots fill it in
     setState('sending')
     try {

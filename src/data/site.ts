@@ -2,10 +2,12 @@ import { skills } from './skills'
 
 /** Everything about you that is not a role or a project. */
 export const site = {
-  url: 'https://www.fangux.com',
+  url: 'https://www.jasonships.com',
   name: 'Jason Fang',
+  /** The name used on social media. Search engines read it, the page doesn't show it. */
+  handle: 'jasonships',
   jobTitle: 'Software Engineer',
-  email: 'jason@fangux.com',
+  email: 'hello@jasonships.com',
   title: 'Jason Fang | Software Engineer & Founder, UC Berkeley',
   description:
     'Jason Fang is a software engineer and founder at UC Berkeley, and an incoming Amazon intern. He built Alterect, Stratus and Techside News. See his work.',

@@ -11,7 +11,7 @@ const share = `${site.url}/share.jpg`
 const person = {
   '@type': 'Person',
   '@id': me,
-  name: site.name, givenName: 'Jason', familyName: 'Fang',
+  name: site.name, alternateName: site.handle, givenName: 'Jason', familyName: 'Fang',
   url: `${site.url}/`,
   image: { '@type': 'ImageObject', url: `${site.url}/jason-fang.jpg`, width: 960, height: 1006 },
   jobTitle: site.jobTitle,
@@ -31,7 +31,7 @@ const person = {
 const graph = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', '@id': `${site.url}/#site`, url: `${site.url}/`, name: site.name, publisher: { '@id': me } },
+    { '@type': 'WebSite', '@id': `${site.url}/#site`, url: `${site.url}/`, name: site.name, alternateName: site.handle, publisher: { '@id': me } },
     { '@type': 'ProfilePage', '@id': `${site.url}/#page`, url: `${site.url}/`, name: site.title, description: site.description, dateModified: today, isPartOf: { '@id': `${site.url}/#site` }, mainEntity: { '@id': me } },
     person,
     ...roles.filter((r) => r.role.startsWith('Founder')).map((r) => ({

@@ -3,7 +3,7 @@ import { roles } from './experience'
 import { projects } from './projects'
 import { skills } from './skills'
 
-/** One stop on the road. `path` is its address: "about" is fangux.com/about. */
+/** One stop on the road. `path` is its address: "about" is jasonships.com/about. */
 export type Stop = { id: string; name: string; path: string; about: string }
 
 /** Shorter addresses for stops whose id is long. */
