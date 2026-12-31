@@ -1,7 +1,7 @@
 // Runs after `vite build`. Writes the finished page, its search data, the sitemap
 // and the redirects into dist/, all from the files in src/data.
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises'
-import { render, site, roles, datesOf, projects } from '../dist-ssr/entry-server.js'
+import { render, site, roles, datesOf, projects, stops, titleOf, to } from '../dist-ssr/entry-server.js'
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const today = new Date().toISOString().slice(0, 10)
@@ -34,19 +34,22 @@ const graph = {
     person,
     {
       '@type': 'ItemList', name: 'Experience', itemListElement: roles.map((r, i) => ({
-        '@type': 'ListItem', position: i + 1, url: `${site.url}/#${r.slug}`,
+        '@type': 'ListItem', position: i + 1, url: site.url + to(r.slug),
         name: `${r.role}, ${r.company}${r.short ? ` (${r.short})` : ''}, ${datesOf(r)}`,
       })),
     },
     ...projects.map((p) => ({
-      '@type': 'SoftwareSourceCode', '@id': `${site.url}/#${p.slug}`, name: p.title, alternateName: p.line, description: p.text,
+      '@type': 'SoftwareSourceCode', '@id': site.url + to(p.slug), name: p.title, alternateName: p.line, description: p.text,
       url: p.links[0].url, codeRepository: p.links.at(-1).url, programmingLanguage: p.tools[0], keywords: p.tools.join(', '), author: { '@id': me },
     })),
   ],
 }
 
-const head = `<title>${esc(site.title)}</title>
-    <meta name="description" content="${esc(site.description)}" />
+/** Descriptions end at a whole word. */
+const short = (t) => (t.length <= 200 ? t : `${t.slice(0, 199).replace(/[\s,.]+\S*$/, '')}…`)
+// Every stop is the same page opened at a different place, so they all name the home page as the original.
+const headFor = (stop) => `<title>${esc(titleOf(stop))}</title>
+    <meta name="description" content="${esc(short(stop.about))}" />
     <link rel="canonical" href="${site.url}/" />
     <meta name="author" content="${site.name}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -55,9 +58,9 @@ const head = `<title>${esc(site.title)}</title>
     <meta property="profile:first_name" content="Jason" />
     <meta property="profile:last_name" content="Fang" />
     <meta property="og:site_name" content="${site.name}" />
-    <meta property="og:title" content="${esc(site.title)}" />
-    <meta property="og:description" content="${esc(site.description)}" />
-    <meta property="og:url" content="${site.url}/" />
+    <meta property="og:title" content="${esc(titleOf(stop))}" />
+    <meta property="og:description" content="${esc(short(stop.about))}" />
+    <meta property="og:url" content="${site.url}${to(stop.id)}" />
     <meta property="og:image" content="${share}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -69,10 +72,20 @@ let html = await readFile('dist/index.html', 'utf8')
 const font = html.match(/href="([^"]+\.css)"/)?.[1]
 const css = font && await readFile(`dist${font}`, 'utf8')
 const woff = css?.match(/url\((\/[^)]+\.woff2)\)/)?.[1]
-html = html
-  .replace('<!--head-->', () => head + (woff ? `\n    <link rel="preload" href="${woff}" as="font" type="font/woff2" crossorigin />` : ''))
-  .replace('<!--app-->', () => render())
-await writeFile('dist/index.html', html)
+const app = render()
+const page = (stop) => html
+  .replace('<!--head-->', () => headFor(stop) + (woff ? `\n    <link rel="preload" href="${woff}" as="font" type="font/woff2" crossorigin />` : ''))
+  // Opened at a stop: start there straight away, before the 3D is ready
+  .replace('<!--app--></div>', () => `${app}</div>${stop.path ? `\n    <script>document.getElementById('${stop.id}').scrollIntoView()</script>` : ''}`)
+/** GitHub Pages serves /about from about.html and /about/ from about/index.html, so write both. */
+async function put(path, text) {
+  await mkdir(`dist/${path}`, { recursive: true })
+  await writeFile(`dist/${path}.html`, text)
+  await writeFile(`dist/${path}/index.html`, text)
+}
+const home = page(stops[0])
+await writeFile('dist/index.html', home)
+for (const stop of stops.slice(1)) await put(stop.path, page(stop))
 
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`)
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
@@ -85,15 +98,13 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 </urlset>
 `)
 
-// The old site used /experience, /projects and so on. Keep those links working.
-for (const id of ['about', 'experience', 'projects', 'skills', 'contact']) {
-  await mkdir(`dist/${id}`, { recursive: true })
-  await writeFile(`dist/${id}/index.html`, `<!doctype html><html lang="en"><meta charset="utf-8"><title>${site.name}</title><link rel="canonical" href="${site.url}/"><meta http-equiv="refresh" content="0; url=/#${id === 'projects' ? projects[0].slug : id}"><a href="/#${id === 'projects' ? projects[0].slug : id}">Go to ${id}</a></html>\n`)
-}
+// The old site had one page for all projects. Send it to the first one.
+const first = to(projects[0].slug)
+await put('projects', `<!doctype html><html lang="en"><meta charset="utf-8"><title>${site.name}</title><link rel="canonical" href="${site.url}/"><meta http-equiv="refresh" content="0; url=${first}"><a href="${first}">Go to projects</a></html>\n`)
 await writeFile('dist/404.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | ${site.name}</title>
 <style>body{margin:0;min-height:100vh;display:grid;align-content:center;padding:6vw;background:#06060a;color:#fff;font:400 1.25rem/1.4 "Helvetica Neue",Arial,sans-serif}h1{font-size:clamp(2.5rem,8vw,6rem);line-height:.95;letter-spacing:-.04em;margin:0 0 1.5rem}a{color:inherit;font-weight:700}</style></head>
 <body><h1>Wrong turn</h1><p>That page doesn’t exist. <a href="/">Drive home</a></p></body></html>
 `)
 await rm('dist-ssr', { recursive: true, force: true })
-console.log(`Prerendered ${roles.length} roles and ${projects.length} projects (${(html.length / 1024).toFixed(0)} KB of HTML)`)
+console.log(`Prerendered ${roles.length} roles and ${projects.length} projects (${(home.length / 1024).toFixed(0)} KB of HTML), at ${stops.length} addresses`)

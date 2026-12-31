@@ -5,6 +5,7 @@ import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { projects } from '../data/projects'
 import { roles } from '../data/experience'
+import { stopAt } from '../data/stops'
 import { lettering } from './kit'
 import { makeCar } from './car'
 import { CONTACT, GATES, PROJECT, STOP, place, spot } from './route'
@@ -17,7 +18,7 @@ import { SIDE, accents, makeWorld, type World } from './worlds'
  * placed by the same camera as the street, and sits flat and sharp once you've parked.
  */
 type Stop = { el: HTMLElement; id: string; s: number; side: number; w: number; h: number; left: number; top: number; from: number; to: number; over: number; fit: number; lift: number; cam: THREE.Matrix4; at: THREE.Matrix4 }
-export type Status = { s: number; index: number; mph: number; busy: boolean; world: number }
+export type Status = { s: number; index: number; mph: number; busy: boolean; parked: boolean; world: number }
 export type Drive = ReturnType<typeof startDrive>
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -355,7 +356,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     bloom.strength = world.bloom + rush * 0.25
     composer.render(dt)
     screens(at)
-    o.onStatus({ s: m, index: active, mph, busy: (small || short) && at.reading && at.i > 0, world: cur })
+    o.onStatus({ s: m, index: active, mph, busy: (small || short) && at.reading && at.i > 0, parked: at.reading && !auto && !gas && Math.abs(v) < 1, world: cur })
     // Slow computer? Draw with less detail, sooner the slower it is. Too slow even then: show the plain page.
     if (!locked && 'built' in html.dataset && last) {
       spent += ms; frames++
@@ -404,16 +405,12 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   }
   const typing = (e: Event) => dialog() || (e.target as HTMLElement).closest?.('input, textarea, select')
   const KEY: Record<string, string> = { ArrowUp: 'go', w: 'go', W: 'go', ArrowDown: 'back', s: 'back', S: 'back', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' }
-  listen(document, 'click', (e: MouseEvent) => {
-    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return
-    if (go(a.hash.slice(1))) { e.preventDefault(); try { history.replaceState(null, '', a.hash) } catch { /* embedded page */ } }
-  })
   const scrolls = (t: EventTarget | null) => { const a = (t as HTMLElement).closest?.('textarea'); return !!a && a.scrollHeight > a.clientHeight + 2 }
   listen(window, 'wheel', (e: WheelEvent) => { if (e.ctrlKey || dialog() || scrolls(e.target)) return; e.preventDefault(); free(); const now = performance.now(); if (now - wheeled > 260) grab = page; wheeled = now; slide(e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? vh : 1)) }, { passive: false })
   // On a touch screen the whole screen is the pedal: tap for the next stop, hold to keep going, swipe to move by hand.
   const busyWith = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('a, button, input, textarea, label, .bench, .sheet, .dash, .hud')
   // Rows that lead to another stop still work as links on a tap, but holding one drives like anywhere else.
-  const row = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('.stop a[href^="#"]')
+  const row = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('.stop a[href^="/"]')
   const lift = () => { clearTimeout(press); keys.delete('go') }
   listen(window, 'touchstart', (e: TouchEvent) => {
     lift()
@@ -458,7 +455,6 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   })
   listen(window, 'keyup', (e: KeyboardEvent) => { const k = KEY[e.key]; if (k) { keys.delete(k); quiet = 0 } })
   listen(window, 'blur', () => keys.clear())
-  listen(window, 'hashchange', () => go(location.hash.slice(1), true))
   listen(window, 'pointermove', (e: PointerEvent) => { if (e.pointerType === 'mouse') { mouse.tx = (e.clientX / vw) * 2 - 1; mouse.ty = (e.clientY / vh) * 2 - 1 } }, { passive: true })
   // Tabbing to something on a screen up ahead drives there first
   listen(o.world, 'focusin', (e: FocusEvent) => {
@@ -486,7 +482,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
 
   // The page stays an ordinary page until a real picture has been drawn.
   try {
-    scrollTo(0, 0); html.classList.add('drive'); measure(); if (location.hash.length > 1) go(location.hash.slice(1), true); else { jump(0) }
+    scrollTo(0, 0); html.classList.add('drive'); measure(); if (!go(stopAt(location)?.id ?? 'top', true)) jump(0)
     step(performance.now())
     const gl = renderer.getContext(), px = new Uint8Array(4 * 64), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; let light = 0
     for (let k = 1; k < 10; k++) { gl.readPixels(Math.floor(W / 2) - 32, Math.floor((H * k) / 10), 64, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); light = Math.max(light, ...px.filter((_, n) => n % 4 !== 3)) }

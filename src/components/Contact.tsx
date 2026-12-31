@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, Github, Linkedin, Mail, X } from 'lucide-react'
 import { site } from '../data/site'
+import { to } from '../data/stops'
 
 const ways = [
   { name: 'Email', url: `mailto:${site.email}`, Icon: Mail }, { name: 'LinkedIn', url: site.linkedin, Icon: Linkedin }, { name: 'GitHub', url: site.github, Icon: Github },
@@ -61,7 +62,7 @@ export default function Contact() {
         <Ways />
       </div>
       <Form rows={6} />
-      <footer><p>© 2026 {site.name}</p><a href="#top">Drive back to the start</a></footer>
+      <footer><p>© 2026 {site.name}</p><a href={to('top')}>Drive back to the start</a></footer>
     </section>
   )
 }

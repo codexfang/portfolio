@@ -4,6 +4,7 @@ import { site } from './data/site'
 import { roles, datesOf } from './data/experience'
 import { projects } from './data/projects'
 import { skills } from './data/skills'
+import { stopAt, stops, titleOf, to, type Stop } from './data/stops'
 import type { Drive as Driving } from './world/drive'
 import Blueprint, { Report } from './components/Blueprint'
 import Sorter from './components/Sorter'
@@ -12,11 +13,6 @@ import Contact, { Connect } from './components/Contact'
 type Drive = Awaited<Driving>
 const demos: Record<string, () => JSX.Element> = { alterect: Blueprint, stratus: Sorter }
 
-/** Every stop on the road, in order. */
-const stops = [
-  { id: 'top', name: 'Home' }, { id: 'about', name: 'About' }, { id: 'experience', name: 'Experience' }, ...roles.map((r) => ({ id: r.slug, name: r.short ?? r.company })),
-  ...projects.flatMap((p) => [{ id: p.slug, name: p.title }, { id: `${p.slug}-build`, name: `How ${p.title} works` }]), { id: 'skills', name: 'Skills' }, { id: 'contact', name: 'Contact' },
-]
 /** The stops named in the header. */
 const route = [
   { id: 'top', name: 'Home' }, { id: 'about', name: 'About' }, { id: 'experience', name: 'Experience' },
@@ -32,7 +28,15 @@ function Highlight({ title, text }: { title: string; text: string }) {
 /** Phones only: the button in the corner of every box that drives on to the next one. */
 function Onward({ from }: { from: string }) {
   const next = stops[stops.findIndex((s) => s.id === from) + 1]
-  return <a className="onward" href={`#${next.id}`} aria-label={`Next stop: ${next.name}`}>Next<ChevronRight aria-hidden="true" strokeWidth={3} /></a>
+  return <a className="onward" href={to(next.id)} aria-label={`Next stop: ${next.name}`}>Next<ChevronRight aria-hidden="true" strokeWidth={3} /></a>
+}
+
+/** Shows a stop's address and title in the browser. `quiet` adds nothing to the back button. */
+function address(stop: Stop, quiet = false) {
+  if (import.meta.env.BASE_URL !== '/') return
+  if (document.title !== titleOf(stop)) document.title = titleOf(stop)
+  if (location.pathname + location.hash === to(stop.id)) return
+  try { history[quiet ? 'replaceState' : 'pushState'](null, '', to(stop.id) + location.search) } catch { /* too many changes at once, or an embedded page */ }
 }
 
 export default function App() {
@@ -51,7 +55,8 @@ export default function App() {
         canvas: canvas.current!, world: world.current!,
         onReady: () => { canvas.current!.dataset.on = '' },
         onFail: () => { delete canvas.current?.dataset.on; drive.current = null },
-        onStatus({ s, index, mph, busy }) {
+        onStatus({ s, index, mph, busy, parked }) {
+          if (parked) address(stops[index], true)
           if (index !== shown) { shown = index; setIndex(index) }
           tip.current!.toggleAttribute('data-away', s > 1.5)
           hud.current!.toggleAttribute('data-away', busy || index === stops.length - 1)
@@ -67,6 +72,21 @@ export default function App() {
     return () => { gone = true; drive.current?.close(); drive.current = null }
   }, [])
 
+  // Every stop has its own address. Links drive there, and so do the back and forward buttons.
+  useEffect(() => {
+    const visit = (id: string, now: boolean) => { if (!drive.current?.go(id, now)) document.getElementById(id)?.scrollIntoView({ behavior: now ? 'instant' : 'auto' }) }
+    const click = (e: globalThis.MouseEvent) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/"]')
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const stop = stopAt({ pathname: a.getAttribute('href')!, hash: '' }); if (!stop) return
+      e.preventDefault(); visit(stop.id, false); address(stop)
+    }
+    const back = () => { const stop = stopAt(location); if (stop) { visit(stop.id, true); address(stop, true) } }
+    if (stopAt(location)) back()
+    document.addEventListener('click', click); addEventListener('popstate', back)
+    return () => { document.removeEventListener('click', click); removeEventListener('popstate', back) }
+  }, [])
+
   const here = route.reduce((a, r, i) => (index >= r.at ? i : a), 0), ahead = stops[index + 1]
 
   /** Opens the message popup. Without scripts the link still goes to the contact section. */
@@ -74,15 +94,15 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#about">Skip to content</a>
+      <a className="skip" href={to('about')}>Skip to content</a>
       <canvas className="road" ref={canvas} aria-hidden="true" />
       <header className="dash">
-        <a className="mark" ref={mark} href="#top" aria-label="Jason Fang, back to the start"><i aria-hidden="true" /><b aria-hidden="true">JF</b></a>
+        <a className="mark" ref={mark} href={to('top')} aria-label="Jason Fang, back to the start"><i aria-hidden="true" /><b aria-hidden="true">JF</b></a>
         <nav aria-label="Route">
           <div className="line" ref={line} aria-hidden="true"><i /><b /></div>
-          <ol>{route.map((r, i) => <li key={r.id}><a href={`#${r.id}`} aria-current={i === here ? 'location' : undefined} data-past={i < here || undefined}>{r.name}</a></li>)}</ol>
+          <ol>{route.map((r, i) => <li key={r.id}><a href={to(r.id)} aria-current={i === here ? 'location' : undefined} data-past={i < here || undefined}>{r.name}</a></li>)}</ol>
         </nav>
-        <a className="button" href="#contact" onClick={connect}>Get in touch</a>
+        <a className="button" href={to('contact')} onClick={connect}>Get in touch</a>
       </header>
 
         <main className="world" ref={world}>
@@ -91,7 +111,7 @@ export default function App() {
             <div>
               <h1>{site.name}</h1>
               <p>{site.intro}</p>
-              <p className="row"><a className="button" href="#about">Start driving</a><a className="button line-only" href="#contact" onClick={connect}>Get in touch</a></p>
+              <p className="row"><a className="button" href={to('about')}>Start driving</a><a className="button line-only" href={to('contact')} onClick={connect}>Get in touch</a></p>
             </div>
           </section>
 
@@ -105,7 +125,7 @@ export default function App() {
           <section className="stop sign exits" id="experience">
             <Onward from="experience" />
             <h2>Experience</h2>
-            <ol>{roles.map((r) => <li key={r.slug}><a href={`#${r.slug}`}><b>{r.short ?? r.company}</b><span>{r.role}</span><i>{datesOf(r)}</i></a></li>)}</ol>
+            <ol>{roles.map((r) => <li key={r.slug}><a href={to(r.slug)}><b>{r.short ?? r.company}</b><span>{r.role}</span><i>{datesOf(r)}</i></a></li>)}</ol>
           </section>
           {roles.map((r) => (
             <article className={`stop sign role${(r.short ?? r.company).length > 24 ? ' long' : ''}`} id={r.slug} key={r.slug}>
