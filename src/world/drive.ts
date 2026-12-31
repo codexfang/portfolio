@@ -16,7 +16,7 @@ import { SIDE, accents, makeWorld, type World } from './worlds'
  * other side of it. Every section of the page is a screen standing at a stop: it's
  * placed by the same camera as the street, and sits flat and sharp once you've parked.
  */
-type Stop = { el: HTMLElement; id: string; s: number; side: number; w: number; h: number; left: number; top: number; from: number; to: number; over: number; fit: number; cam: THREE.Matrix4; at: THREE.Matrix4 }
+type Stop = { el: HTMLElement; id: string; s: number; side: number; w: number; h: number; left: number; top: number; from: number; to: number; over: number; fit: number; lift: number; cam: THREE.Matrix4; at: THREE.Matrix4 }
 export type Status = { s: number; index: number; mph: number; busy: boolean; world: number }
 export type Drive = ReturnType<typeof startDrive>
 
@@ -125,8 +125,8 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   }
 
   // ---- Stops
-  const stops: Stop[] = ([...o.world.children] as HTMLElement[]).map((el) => ({ el, id: el.id, s: whereIs(el.id), side: SIDE[el.id] ?? 0, w: 0, h: 0, left: 0, top: 0, from: 0, to: 0, over: 0, fit: 1, cam: new THREE.Matrix4(), at: new THREE.Matrix4() }))
-  let vw = 1, vh = 1, small = false, short = false, shift = 0, page = 0, length = 1
+  const stops: Stop[] = ([...o.world.children] as HTMLElement[]).map((el) => ({ el, id: el.id, s: whereIs(el.id), side: SIDE[el.id] ?? 0, w: 0, h: 0, left: 0, top: 0, from: 0, to: 0, over: 0, fit: 1, lift: 0, cam: new THREE.Matrix4(), at: new THREE.Matrix4() }))
+  let vw = 1, vh = 1, small = false, short = false, page = 0, length = 1
   const probe = new THREE.Object3D(), tmp = new THREE.Vector3(), aim = new THREE.Vector3(), M = new THREE.Matrix4(), P = new THREE.Matrix4(), V = new THREE.Matrix4()
   const baseFov = () => (small ? 60 : 50)
   const look = (from: THREE.Vector3, to: THREE.Vector3) => { M.lookAt(from, to, probe.up); probe.position.copy(from); probe.quaternion.setFromRotationMatrix(M) }
@@ -146,10 +146,12 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   }
   function measure() {
     vw = Math.max(1, html.clientWidth); vh = Math.max(1, innerHeight)
-    small = matchMedia(TALL).matches; short = matchMedia(SHORT).matches; shift = small ? 0.2 : 0
+    small = matchMedia(TALL).matches; short = matchMedia(SHORT).matches
     // Leave room for whatever the header and the buttons take up on this screen
     const dash = document.querySelector<HTMLElement>('.dash')!, hud = document.querySelector<HTMLElement>('.hud')!, gap = small || short ? 9 : 14
     const top = dash.offsetHeight + gap, foot = parseFloat(getComputedStyle(hud).bottom || '0'), withHud = Math.max(120, vh - top - hud.offsetHeight - foot - gap), F = vh / 2 / Math.tan((baseFov() * Math.PI) / 360), edge = parseFloat(getComputedStyle(dash).paddingLeft)
+    // On phones the home page starts just under the "tap to drive" note, and boxes sit near the top, within easy reach
+    const tip = document.querySelector<HTMLElement>('.tip'), under = tip?.offsetHeight ? Math.max(0, tip.offsetTop + tip.offsetHeight + 16 - top) : vh * 0.04
     let y = 0
     stops.forEach((s, i) => {
       s.el.style.width = ''
@@ -172,12 +174,19 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
       s.w = w0 * s.fit; s.h = h0 * s.fit
       s.over = Math.max(0, s.h - room); if (s.over < 2) s.over = 0
       s.left = s.side && !small && s.w < vw * 0.9 ? (s.side > 0 ? edge : vw - s.w - edge) : (vw - s.w) / 2
-      s.top = top + (s.over ? 0 : home ? (room - s.h) * (small ? 0.56 : 0.62) : small ? room - s.h : (room - s.h) / 2)
+      s.top = top + (s.over ? 0 : home ? (small ? Math.min(under, room - s.h) : (room - s.h) * 0.62) : small ? (room - s.h) * 0.2 : (room - s.h) / 2)
       const next = stops[i + 1]
       s.from = y; s.to = y + s.over + vh * (i === 0 ? 0.06 : 0.2)
       y = s.to + (next ? vh * clamp((next.s - s.s) / 52, 0.64, 1.4) : 0)
       s.cam = parked(s)
-      const k = REACH / F, dy = (s.id === 'top' ? 0 : shift) * vh
+      // Tilt the view so the parked car shows in the space under the box, or the landmark over it when there's no space
+      const below = vh - s.top - s.h
+      s.lift = !small || s.id === 'top' ? 0 : 0.2
+      if (s.lift && !s.over && below > vh * 0.13) {
+        V.copy(s.cam).invert(); const at = place(s.s, 0, 0, tmp).setY(spot(s.s).y + 0.8).applyMatrix4(V)
+        s.lift = clamp(0.5 + (at.y / at.z) * (F / vh) - (vh - below * 0.5) / vh, -0.25, 0.2)
+      }
+      const k = REACH / F, dy = s.lift * vh
       s.at.copy(s.cam).multiply(M.makeTranslation((s.left - vw / 2) * k, -(s.top - vh / 2 + dy) * k, -REACH)).multiply(P.makeScale(k * s.fit, -k * s.fit, k))
     })
     const end = stops[stops.length - 1]; end.to = end.from + end.over
@@ -299,7 +308,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     // Camera: behind the car, easing over to the parked view near a stop
     const show = auto ? auto.stop : null
     place(m - 7.9, lane * 0.7, 3.25, pos); pos.y = Math.max(pos.y, carAt.y + 2.3 + p.pitch * -3); place(m + 10, lane * 0.45, 1.3, aim); look(pos, aim); eye.copy(pos); turn.copy(probe.quaternion)
-    let pull = 0
+    let pull = 0, lift = 0
     for (const s of stops) {
       if (show && s !== show && Math.abs(auto!.from - s.s) > 1) continue
       const d = m - s.s, k = smooth(1 - (d < 0 ? -d / 19 : d / (s.s === 0 ? 22 : 13))) * (s.s === 0 ? 1 : 1 - cruise * 0.72)
@@ -309,10 +318,10 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
         const off = tmp.clone().sub(place(0)), a0 = Math.atan2(off.x, off.z), b = pos.clone().sub(carAt), a1 = Math.atan2(b.x, b.z); let da = a0 - a1; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2
         const r = THREE.MathUtils.lerp(Math.hypot(b.x, b.z), Math.hypot(off.x, off.z), k), a = a1 + da * k; eye.set(carAt.x + Math.sin(a) * r, THREE.MathUtils.lerp(pos.y, tmp.y, k), carAt.z + Math.cos(a) * r)
         const f = new THREE.Vector3(0, 0, -1).applyQuaternion(probe.quaternion).multiplyScalar(8).add(tmp), to = aim.clone().lerp(carAt.clone().setY(carAt.y + 1), Math.min(1, k * 2)).lerp(f, clamp(k * 2 - 1)); look(eye, to); if (k > 0.999) s.cam.decompose(eye, probe.quaternion, probe.scale); turn.copy(probe.quaternion)
-      } else { eye.lerp(tmp, k); turn.slerp(probe.quaternion, k); pull = Math.max(pull, k) }
+      } else { eye.lerp(tmp, k); turn.slerp(probe.quaternion, k); if (k > pull) { pull = k; lift = s.lift } }
     }
     camera.fov = baseFov() + rush * 17; camera.aspect = vw / vh
-    if (pull * shift > 0.001) camera.setViewOffset(vw, vh, 0, pull * shift * vh, vw, vh); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix() }
+    if (Math.abs(pull * lift) > 0.001) camera.setViewOffset(vw, vh, 0, pull * lift * vh, vw, vh); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix() }
     clean.position.copy(eye); clean.quaternion.copy(turn); clean.updateMatrix(); V.copy(clean.matrix).invert(); P.multiplyMatrices(camera.projectionMatrix, V)
     // The view follows the mouse a little. Screens don't, so they stay easy to read.
     camera.position.copy(eye); camera.quaternion.copy(turn); camera.rotateY(-mouse.x * (0.1 - focus * 0.065)); camera.rotateX(-mouse.y * (0.05 - focus * 0.025)); if (!at.reading && rush > 0.1) camera.position.y += Math.sin(time * 37) * 0.018 * rush
@@ -359,6 +368,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
         const e = S.multiply(P).multiply(s.at).multiply(E).elements
         st.transform = `matrix3d(${e.map((n) => n.toFixed(9)).join(',')})`
       }
+      if (s.over) st.setProperty('--pan', `${(pan / s.fit).toFixed(1)}px`) // keeps the next button in view down a long box
       st.opacity = seen.toFixed(3); st.zIndex = String(500 - i); st.pointerEvents = near < 1 ? 'auto' : 'none'
       s.el.toggleAttribute('data-on', near < 2)
     })

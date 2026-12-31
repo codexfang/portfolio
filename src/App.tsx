@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { site } from './data/site'
 import { roles, datesOf } from './data/experience'
 import { projects } from './data/projects'
@@ -26,6 +27,12 @@ const route = [
 function Highlight({ title, text }: { title: string; text: string }) {
   const [open, setOpen] = useState(false)
   return <li data-open={open || undefined}><h3><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{title}</button></h3><p>{text}</p></li>
+}
+
+/** Phones only: the button in the corner of every box that drives on to the next one. */
+function Onward({ from }: { from: string }) {
+  const next = stops[stops.findIndex((s) => s.id === from) + 1]
+  return <a className="onward" href={`#${next.id}`} aria-label={`Next stop: ${next.name}`}>Next<ChevronRight aria-hidden="true" strokeWidth={3} /></a>
 }
 
 export default function App() {
@@ -89,17 +96,20 @@ export default function App() {
           </section>
 
           <section className="stop sign about" id="about">
+            <Onward from="about" />
             <h2>About</h2>
             <p>{site.about}</p>
             <dl>{site.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
           </section>
 
           <section className="stop sign exits" id="experience">
+            <Onward from="experience" />
             <h2>Experience</h2>
             <ol>{roles.map((r) => <li key={r.slug}><a href={`#${r.slug}`}><b>{r.short ?? r.company}</b><span>{r.role}</span><i>{datesOf(r)}</i></a></li>)}</ol>
           </section>
           {roles.map((r) => (
             <article className={`stop sign role${(r.short ?? r.company).length > 24 ? ' long' : ''}`} id={r.slug} key={r.slug}>
+              <Onward from={r.slug} />
               <h3>{r.short ?? r.company}</h3>
               <p className="job">{r.role}</p>
               <p className="when"><span>{r.type}</span><span>{datesOf(r)}</span></p>
@@ -113,6 +123,7 @@ export default function App() {
               <Fragment key={p.slug}>
                 <article className="stop sign project" id={p.slug}>
                   <div>
+                    <Onward from={p.slug} />
                     <h2>{p.title}</h2>
                     <p className="job">{p.line}</p>
                     <p>{p.text}</p>
@@ -121,6 +132,7 @@ export default function App() {
                   <div className="demo"><Demo /></div>
                 </article>
                 <section className="stop sign build" id={`${p.slug}-build`}>
+                  <Onward from={`${p.slug}-build`} />
                   <h2>How {p.title} works</h2>
                   {p.slug === 'alterect' && <Report />}
                   <ul>{p.highlights.map((h) => <Highlight key={h.title} {...h} />)}</ul>
@@ -130,6 +142,7 @@ export default function App() {
           })}
 
           <section className="stop sign skills" id="skills">
+            <Onward from="skills" />
             <h2>Skills</h2>
             <div>{skills.map((g) => <section key={g.group}><h3>{g.group}</h3><ul>{g.items.map((x) => <li key={x}>{x}</li>)}</ul></section>)}</div>
           </section>

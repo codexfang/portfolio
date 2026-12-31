@@ -227,6 +227,15 @@ html:not(.drive) .line b { display: none; }
 @media (max-width: 1240px) { .dash nav { margin-inline: 1rem 1.75rem; } }
 @media (max-width: 860px) { .dash li a { font-size: .8438rem; } }
 
+/* The button that drives on to the next box, on phones and tablets */
+.onward { display: none; }
+@media (max-width: 800px) and (max-aspect-ratio: 13/10), (max-aspect-ratio: 1/1), (max-height: 520px) and (min-aspect-ratio: 13/10) {
+  .drive .onward { position: relative; z-index: 3; float: right; display: flex; align-items: center; gap: .1rem; min-height: 2.75rem; margin: -.55rem -.5rem -.6rem .5rem; padding: 0 .45rem 0 .75rem; border-radius: 4px; background: var(--hot); color: var(--on-hot); font-size: 1.0625rem; font-weight: 700; text-decoration: none; translate: 0 var(--pan, 0); }
+  .onward svg { width: 1.2rem; height: 1.2rem; }
+  .onward:active { background: #fff; }
+  .alerts li { text-wrap: pretty; }
+}
+
 /* On touch screens you tap and hold the screen itself */
 @media (hover: none), (pointer: coarse) {
   .hud .keys { display: none; }
@@ -241,14 +250,14 @@ html:not(.drive) .line b { display: none; }
   .dash { padding-inline: max(.9rem, env(safe-area-inset-left)); }
   .drive .stop, .drive .stop.long { width: min(100vw - 1.8rem, 40rem); }
   .sign { padding: 1.35rem 1.2rem 1.45rem; }
-  .sign h2 { font-size: 2.75rem; }
+  .sign h2 { font-size: min(2.75rem, 11vw); }
   .sign::before { inset: -5px; background-size: 26px 4px, 4px 26px, 26px 4px, 4px 26px, 26px 4px, 4px 26px, 26px 4px, 4px 26px; }
 
   .home { grid-template-columns: 41% minmax(0, 1fr); gap: 1.1rem 1.15rem; align-items: center; }
   .home > div { display: contents; container-type: normal; }
   .shot { width: 100%; height: auto; border-radius: .8rem; }
   h1 { font-size: min(18.2vw, 8rem); white-space: normal; }
-  .home h1 + p { grid-column: 1 / -1; margin: 0; font-size: clamp(1.125rem, 4.9vw, 1.625rem); line-height: 1.34; }
+  .home h1 + p { grid-column: 1 / -1; margin: 0; font-size: min((100vw - 1.8rem) * .0509, 1.625rem); line-height: 1.38; } /* sized so the lines break evenly on every phone */
   .home .row { grid-column: 1 / -1; margin: .15rem 0 0; flex-wrap: nowrap; gap: .7rem; }
   .home .button { flex: 1; padding: .8em .6em; text-align: center; font-size: 1.125rem; }
 
@@ -265,8 +274,9 @@ html:not(.drive) .line b { display: none; }
 
   /* These boxes stand tall and narrow, like a road sign */
   .drive .role, .drive .about { width: min(100vw - 2.6rem, 25rem); padding: 1.7rem 1.45rem 1.75rem; }
-  .role h3 { font-size: clamp(2.1rem, 10vw, 2.6rem); }
+  .role h3 { font-size: clamp(1.5rem, 7.8vw, 2.4rem); line-height: 1; }
   .job { font-size: 1.25rem; }
+  .role .job { margin-top: .7rem; }
   .when { font-size: 1rem; }
   .when + p { margin-top: 1.05rem; padding-top: 1.05rem; border-top: 1px solid var(--rule); font-size: 1.0938rem; line-height: 1.46; }
   .role .row { margin-top: .9rem; font-size: 1.0625rem; }
@@ -348,6 +358,7 @@ html:not(.drive) .line b { display: none; }
   .tip[data-away] { transform: translateY(2rem); }
   .drive .sign { width: 80vw; }
   .drive .role { width: 58vw; }
+  .drive .onward { min-height: 2.35rem; margin-top: -.45rem; font-size: 1rem; }
   .sign { padding: .95rem 1.2rem 1rem; }
   .sign::before { inset: -4px; background-size: 22px 3px, 3px 22px, 22px 3px, 3px 22px, 22px 3px, 3px 22px, 22px 3px, 3px 22px; }
   .sign h2, .build h2, .contact h2 { font-size: 1.9rem; }
