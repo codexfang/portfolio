@@ -14,10 +14,14 @@ function Form({ rows }: { rows: number }) {
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
+    const body = new FormData(form)
+    body.set('access_key', site.form.key)
+    body.set('subject', `New message from ${body.get('name')} on fangux.com`)
+    if (!body.get('botcheck')) body.delete('botcheck') // people never see this field, bots fill it in
     setState('sending')
     try {
-      const res = await fetch(site.formspree, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
-      if (!res.ok) throw new Error(String(res.status))
+      const res = await fetch(site.form.url, { method: 'POST', body, headers: { Accept: 'application/json' } })
+      if (!res.ok || !(await res.json()).success) throw new Error(String(res.status))
       form.reset()
       setState('sent')
     } catch { setState('failed') }
@@ -36,7 +40,7 @@ function Form({ rows }: { rows: number }) {
       <label>Name<input name="name" autoComplete="name" required /></label>
       <label>Email<input name="email" type="email" autoComplete="email" required /></label>
       <label className="wide">Message<textarea name="message" rows={rows} required /></label>
-      <input className="trap" name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      <input className="trap" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="wide send">
         <button className="button" disabled={state === 'sending'}>{state === 'sending' ? 'Sending' : 'Send message'}</button>
         <p role="status">
