@@ -136,7 +136,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     if (st.id === 'top') {
       const back = small ? 9.6 : 7.4, x = small ? -4.2 : -3.6; place(0, x, small ? 2 : 1.5, tmp); tmp.x += Math.sin(p.h) * back; tmp.z -= Math.cos(p.h) * back
       place(0, 0, 0, aim); const dir = aim.clone().sub(tmp).setY(0).normalize(), left = new THREE.Vector3(dir.z, 0, -dir.x)
-      aim.addScaledVector(left, small ? 0.2 : short ? 3.2 : 2); aim.y += small ? 4 : short ? 2.3 : 2.8; look(tmp, aim)
+      aim.addScaledVector(left, small ? 0.2 : short ? 3.2 : 2); aim.y += small ? 4.5 : short ? 2.3 : 2.8; look(tmp, aim)
     } else {
       place(st.s - 9.5, st.side * -4.4, 3.5, tmp); tmp.y = Math.max(tmp.y, p.y + 2.9)
       const a = p.h + st.side * (small ? 0.52 : 0.33 - clamp((st.w / vw - 0.45) / 0.3) * 0.23); aim.set(tmp.x + Math.sin(a) * 10, tmp.y - (small ? 0.2 : 0.35), tmp.z - Math.cos(a) * 10); look(tmp, aim)
@@ -149,11 +149,13 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     small = matchMedia(TALL).matches; short = matchMedia(SHORT).matches; shift = small ? 0.2 : 0
     // Leave room for whatever the header and the buttons take up on this screen
     const dash = document.querySelector<HTMLElement>('.dash')!, hud = document.querySelector<HTMLElement>('.hud')!, gap = small || short ? 9 : 14
-    const top = dash.offsetHeight + gap, room = Math.max(120, vh - top - hud.offsetHeight - parseFloat(getComputedStyle(hud).bottom || '0') - gap), F = vh / 2 / Math.tan((baseFov() * Math.PI) / 360), edge = parseFloat(getComputedStyle(dash).paddingLeft)
+    const top = dash.offsetHeight + gap, foot = parseFloat(getComputedStyle(hud).bottom || '0'), withHud = Math.max(120, vh - top - hud.offsetHeight - foot - gap), F = vh / 2 / Math.tan((baseFov() * Math.PI) / 360), edge = parseFloat(getComputedStyle(dash).paddingLeft)
     let y = 0
     stops.forEach((s, i) => {
       s.el.style.width = ''
       let w0 = s.el.offsetWidth, h0 = s.el.offsetHeight; const home = s.id === 'top'
+      // On phones the speed and next button slide away at every box, so the box gets that space
+      const room = (small || short) && !home ? Math.max(120, vh - top - Math.max(foot, gap + 4)) : withHud
       // Computers: scale to fit, so nothing scrolls. Tablets: scale up to fill the width. Phones: full-size text, and long screens scroll.
       const size = (w: number, h: number) => small ? clamp(Math.min((room * (home ? 0.7 : 0.86)) / h, (vw - edge * 2) / w), 1, 1.5)
         : Math.max(short ? 0.84 : 0.6, Math.min(home || short ? 1 : 1.25, room / h, (home || short ? vw - edge * 2 : vw * 0.84) / w))
@@ -170,7 +172,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
       s.w = w0 * s.fit; s.h = h0 * s.fit
       s.over = Math.max(0, s.h - room); if (s.over < 2) s.over = 0
       s.left = s.side && !small && s.w < vw * 0.9 ? (s.side > 0 ? edge : vw - s.w - edge) : (vw - s.w) / 2
-      s.top = top + (s.over ? 0 : home ? (room - s.h) * (small ? 0.22 : 0.62) : small ? room - s.h : (room - s.h) / 2)
+      s.top = top + (s.over ? 0 : home ? (room - s.h) * (small ? 0.56 : 0.62) : small ? room - s.h : (room - s.h) / 2)
       const next = stops[i + 1]
       s.from = y; s.to = y + s.over + vh * (i === 0 ? 0.06 : 0.2)
       y = s.to + (next ? vh * clamp((next.s - s.s) / 52, 0.64, 1.4) : 0)
@@ -201,7 +203,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   const jump = (y: number) => { page = clamp(y, 0, length) }
   let y = 0, m = 0, was = 0, v = 0, mph = 0, rush = 0, focus = 1, time = 0, last = 0, frame = 0, dead = false, active = 0
   let lane = 0, laneV = 0, steer = 0, roll = 0, dive = 0, quiet = 0, seen = 0, way = 1, held = false, called = false, gas = 0, hold = 0, cruise = 0
-  let swipe: { x: number; y: number; id: number; on: boolean; at: number } | null = null, fling = 0
+  let swipe: { x: number; y: number; id: number; on: boolean; at: number; tap: boolean } | null = null, fling = 0, press = 0
   let auto: { from: number; to: number; stop: Stop; t: number; d: number; y: number; rolling: number } | null = null
   const keys = new Set<string>(), mouse = { x: 0, y: 0, tx: 0, ty: 0 }
   const pos = new THREE.Vector3(), eye = new THREE.Vector3(), turn = new THREE.Quaternion(), clean = new THREE.Object3D(), carAt = new THREE.Vector3()
@@ -333,7 +335,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     bloom.strength = world.bloom + rush * 0.25
     composer.render(dt)
     screens(at)
-    o.onStatus({ s: m, index: active, mph, busy: (small || short) && at.reading && stops[at.i].over > 0 && at.pan < stops[at.i].over - 4, world: cur })
+    o.onStatus({ s: m, index: active, mph, busy: (small || short) && at.reading && at.i > 0, world: cur })
     // Slow computer? Draw with less detail, sooner the slower it is. Too slow even then: show the plain page.
     if (!locked && 'built' in html.dataset && last) {
       spent += ms; frames++
@@ -373,6 +375,11 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   }
   const free = () => { if (auto) { auto = null; seen = page } quiet = 0; fling = 0 }
   const dialog = () => !!document.querySelector('dialog[open]')
+  /** One step on: further down a box that's taller than the screen, or else to the next stop. */
+  function onward(d: 1 | -1) {
+    const p = locate(page), s = stops[p.i], to = page + d * vh * 0.62
+    if (s.over && (d > 0 ? p.pan < s.over - 4 : p.pan > 4) && p.reading) jump(clamp(to, s.from + 1, s.to - 1)); else begin(stops[clamp(p.i + (d > 0 ? 1 : p.reading ? -1 : 0), 0, stops.length - 1)])
+  }
   const typing = (e: Event) => dialog() || (e.target as HTMLElement).closest?.('input, textarea, select')
   const KEY: Record<string, string> = { ArrowUp: 'go', w: 'go', W: 'go', ArrowDown: 'back', s: 'back', S: 'back', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' }
   listen(document, 'click', (e: MouseEvent) => {
@@ -381,15 +388,25 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   })
   const scrolls = (t: EventTarget | null) => { const a = (t as HTMLElement).closest?.('textarea'); return !!a && a.scrollHeight > a.clientHeight + 2 }
   listen(window, 'wheel', (e: WheelEvent) => { if (e.ctrlKey || dialog() || scrolls(e.target)) return; e.preventDefault(); free(); jump(page + e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? vh : 1)) }, { passive: false })
+  // On a touch screen the whole screen is the pedal: tap for the next stop, hold to keep going, swipe to move by hand.
+  const busyWith = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('a, button, input, textarea, label, .bench, .sheet, .dash, .hud')
+  // Rows that lead to another stop still work as links on a tap, but holding one drives like anywhere else.
+  const row = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('.stop a[href^="#"]')
+  const lift = () => { clearTimeout(press); keys.delete('go') }
   listen(window, 'touchstart', (e: TouchEvent) => {
+    lift()
     if (dialog() || (e.target as HTMLElement).closest?.('.hud') || scrolls(e.target) || e.touches.length > 1) { swipe = null; return }
-    const t = e.touches[0]; free(); held = true; swipe = { x: t.clientX, y: t.clientY, id: t.identifier, on: false, at: performance.now() }
+    const t = e.touches[0], coasting = Math.abs(fling) > 8, still = !busyWith(e.target); free(); held = true
+    swipe = { x: t.clientX, y: t.clientY, id: t.identifier, on: false, at: performance.now(), tap: still && !coasting }
+    if (still || row(e.target)) press = window.setTimeout(() => { if (swipe && !swipe.on) { swipe.tap = false; keys.add('go') } }, 230)
   }, { passive: true })
   listen(window, 'touchmove', (e: TouchEvent) => {
     if (!swipe || e.touches.length > 1) return
+    if (keys.has('go')) { if (e.cancelable) e.preventDefault(); return }
     const t = e.touches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y
     if (!swipe.on) {
-      if (Math.hypot(dx, dy) < 8) return
+      if (Math.hypot(dx, dy) < 10) return
+      clearTimeout(press); swipe.tap = false
       if (Math.abs(dx) > Math.abs(dy)) { swipe = null; return } // sideways belongs to the demos
       swipe.on = true; (e.target as HTMLElement).dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 1 }))
     }
@@ -397,17 +414,21 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     const now = performance.now(), dt = Math.max(0.004, (now - swipe.at) / 1000); fling += (-dy * 1.25 / dt - fling) * 0.35
     jump(page - dy * 1.25); swipe.x = t.clientX; swipe.y = t.clientY; swipe.at = now
   }, { passive: false })
-  const drop = () => { if (swipe && performance.now() - swipe.at > 90) fling = 0; fling = clamp(fling, -2600, 2600); swipe = null; held = false; quiet = 0 }
-  listen(window, 'touchend', drop); listen(window, 'touchcancel', drop)
-  listen(window, 'pointerdown', (e: PointerEvent) => { const k = (e.target as HTMLElement).closest?.<HTMLElement>('[data-key]'); if (k) { free(); keys.add(k.dataset.key!) } })
-  listen(window, 'pointerup', () => keys.clear()); listen(window, 'pointercancel', () => keys.clear())
+  const drop = (e: TouchEvent) => {
+    const drove = keys.has('go'), tapped = e.type === 'touchend' && swipe?.tap && !drove; lift()
+    if (drove && e.cancelable) e.preventDefault() // letting go of the pedal is not a click
+    if (swipe && performance.now() - swipe.at > 90) fling = 0
+    fling = clamp(fling, -2600, 2600); swipe = null; held = false; quiet = 0
+    if (tapped) onward(1)
+  }
+  listen(window, 'touchend', drop, { passive: false }); listen(window, 'touchcancel', drop)
+  listen(window, 'contextmenu', (e: MouseEvent) => { if (swipe && (keys.has('go') || !busyWith(e.target) || row(e.target))) e.preventDefault() })
   listen(window, 'keydown', (e: KeyboardEvent) => {
     if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return
     const k = KEY[e.key]
     if (k) { e.preventDefault(); if (!e.repeat) { if (k === 'go' || k === 'back') free(); keys.add(k); html.dataset.drove = '' } } else if (e.key === 'Home') begin(stops[0]); else if (e.key === 'End') begin(stops[stops.length - 1])
     else if (e.key === 'PageDown' || e.key === 'PageUp' || (e.key === ' ' && !(e.target as HTMLElement).closest('a, button'))) {
-      e.preventDefault(); free(); const d = e.key === 'PageUp' || e.shiftKey ? -1 : 1, p = locate(page), s = stops[p.i], to = page + d * vh * 0.7
-      if (s.over && to > s.from && to < s.to) jump(to); else begin(stops[clamp(p.i + (d > 0 ? 1 : p.reading ? -1 : 0), 0, stops.length - 1)])
+      e.preventDefault(); free(); onward(e.key === 'PageUp' || e.shiftKey ? -1 : 1)
     }
   })
   listen(window, 'keyup', (e: KeyboardEvent) => { const k = KEY[e.key]; if (k) { keys.delete(k); quiet = 0 } })

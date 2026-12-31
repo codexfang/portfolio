@@ -30,7 +30,7 @@ function Highlight({ title, text }: { title: string; text: string }) {
 
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null), world = useRef<HTMLElement>(null)
-  const line = useRef<HTMLDivElement>(null), speed = useRef<HTMLElement>(null), hud = useRef<HTMLDivElement>(null), mark = useRef<HTMLAnchorElement>(null), drive = useRef<Drive>(null)
+  const line = useRef<HTMLDivElement>(null), speed = useRef<HTMLElement>(null), hud = useRef<HTMLDivElement>(null), mark = useRef<HTMLAnchorElement>(null), tip = useRef<HTMLParagraphElement>(null), drive = useRef<Drive>(null)
   const [index, setIndex] = useState(0), [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -46,6 +46,7 @@ export default function App() {
         onFail: () => { delete canvas.current?.dataset.on; drive.current = null },
         onStatus({ s, index, mph, busy }) {
           if (index !== shown) { shown = index; setIndex(index) }
+          tip.current!.toggleAttribute('data-away', s > 1.5)
           hud.current!.toggleAttribute('data-away', busy || index === stops.length - 1)
           let k = 0
           while (k < marks.length - 2 && s >= marks[k + 1]) k++
@@ -136,11 +137,9 @@ export default function App() {
           <Contact />
         </main>
 
+      <p className="tip" ref={tip}><b>Tap to drive.</b> Hold to keep going.</p>
       <div className="hud" ref={hud}>
         <p className="keys" aria-hidden="true"><kbd data-dir="up" /> drive <kbd data-dir="left" /><kbd data-dir="right" /> steer</p>
-        <div className="wheel" aria-hidden="true">
-          <button tabIndex={-1} data-key="left"><kbd data-dir="left" /></button><button tabIndex={-1} data-key="go"><kbd data-dir="up" /></button><button tabIndex={-1} data-key="right"><kbd data-dir="right" /></button>
-        </div>
         <p className="mph" aria-hidden="true"><b ref={speed}>0</b> mph</p>
         {ahead && <button className="next" onClick={() => drive.current?.next()}><span>Next stop:</span><b>{ahead.name}</b></button>}
       </div>
