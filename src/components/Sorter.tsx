@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCell } from './useCell'
 
 const labels = ['Refurbish', 'Recover', 'Dispose']
@@ -9,6 +9,8 @@ export default function Sorter() {
   const sight = useRef<HTMLDivElement>(null)
   const tags = useRef<(HTMLParagraphElement | null)[]>([])
   const [tally, setTally] = useState([0, 0, 0])
+  // Fetch the code early, so only the drawing is left to do
+  useEffect(() => { const t = setTimeout(() => void import('../cell/sorter'), 1200); return () => clearTimeout(t) }, [])
   const { cell, flat } = useCell(canvas, (el) => import('../cell/sorter').then((m) => m.openSorter(el, {
     sight(s) {
       const d = sight.current

@@ -200,7 +200,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   // The page itself never scrolls while driving. `page` is how far along you would have scrolled.
   const jump = (y: number) => { page = clamp(y, 0, length) }
   let y = 0, m = 0, was = 0, v = 0, mph = 0, rush = 0, focus = 1, time = 0, last = 0, frame = 0, dead = false, active = 0
-  let lane = 0, laneV = 0, steer = 0, roll = 0, dive = 0, quiet = 0, seen = 0, way = 1, held = false, gas = 0, hold = 0, cruise = 0
+  let lane = 0, laneV = 0, steer = 0, roll = 0, dive = 0, quiet = 0, seen = 0, way = 1, held = false, called = false, gas = 0, hold = 0, cruise = 0
   let swipe: { x: number; y: number; id: number; on: boolean; at: number } | null = null, fling = 0
   let auto: { from: number; to: number; stop: Stop; t: number; d: number; y: number; rolling: number } | null = null
   const keys = new Set<string>(), mouse = { x: 0, y: 0, tx: 0, ty: 0 }
@@ -281,6 +281,9 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     rush += (clamp((Math.abs(v) - 9) / 50) - rush) * (1 - Math.exp(-dt * 5)); mph += (Math.min(188, Math.abs(v) * 2.237) - mph) * (1 - Math.exp(-dt * 8))
     focus += ((at.reading ? 1 : 0) - focus) * (1 - Math.exp(-dt * (at.reading ? 7 : 14)))
     mouse.x += (mouse.tx - mouse.x) * (1 - Math.exp(-dt * 4)); mouse.y += (mouse.ty - mouse.y) * (1 - Math.exp(-dt * 4))
+
+    // Heading for the projects already? Tell the Stratus demo to get ready.
+    if (!called && m > PROJECT[0][0] - 90) { called = true; dispatchEvent(new Event('built')) }
 
     // Car
     const p = spot(m), yaw = Math.atan2(laneV, Math.max(9, Math.abs(v)))

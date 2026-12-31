@@ -80,7 +80,7 @@ export class Cell {
     const L = this.lamp, reach = plan.reach
     L.position.set(-6, 13, 8)
     L.castShadow = true
-    L.shadow.mapSize.set(2048, 2048)
+    L.shadow.mapSize.setScalar(innerWidth < 800 ? 1024 : 2048)
     Object.assign(L.shadow.camera, { left: -reach, right: reach, top: reach * 0.8, bottom: -reach * 0.8, near: 1, far: 40 })
     L.shadow.radius = 4; L.shadow.bias = -0.0004; L.shadow.normalBias = 0.02
     this.scene.add(floor, L, new THREE.HemisphereLight('#ffffff', '#4a5070', 1.1))
@@ -273,6 +273,15 @@ export class Cell {
 
   /** On the 3D road, only run while the car is parked here. Two scenes at once is slow. */
   private parked() { return !document.documentElement.classList.contains('drive') || !!this.canvas.closest('[data-on]') }
+
+  /** Draw the first picture before anyone arrives, with work already on the bench. */
+  prime() {
+    this.resize()
+    for (let i = 0; i < 70; i++) this.tick(1 / 50)
+    this.plan.frame(this.camera, this.width, this.height, this.pointer)
+    this.renderer.render(this.scene, this.camera)
+    this.canvas.dataset.ready = ''
+  }
 
   private resize() {
     // Layout size, not screen size: the sign this sits on may be far down the road.
