@@ -1,19 +1,16 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Github, Linkedin, Mail, X } from 'lucide-react'
 import { site } from '../data/site'
-import CopyEmail from './CopyEmail'
 
-const topics = [
-  { name: 'Hiring', ask: 'Tell me about the role and the team.' },
-  { name: 'Collaboration', ask: 'Tell me what you’re building and where I’d fit in.' },
-  { name: 'Techside News', ask: 'Send the story, a link, and why it matters.' },
-  { name: 'Something else', ask: 'Questions, feedback, or just a hello.' },
+const ways = [
+  { name: 'Email', url: `mailto:${site.email}`, Icon: Mail }, { name: 'LinkedIn', url: site.linkedin, Icon: Linkedin }, { name: 'GitHub', url: site.github, Icon: Github },
 ]
+function Ways() {
+  return <ul className="ways">{ways.map(({ name, url, Icon }) => <li key={name}><a href={url} rel={name === 'Email' ? undefined : 'me'} aria-label={name} title={name}><Icon aria-hidden="true" strokeWidth={1.75} /></a></li>)}</ul>
+}
 
-export default function Contact() {
+function Form({ rows }: { rows: number }) {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
-  const [topic, setTopic] = useState(1)
-  const name = useRef<HTMLInputElement>(null)
-
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
@@ -23,48 +20,51 @@ export default function Contact() {
       if (!res.ok) throw new Error(String(res.status))
       form.reset()
       setState('sent')
-    } catch {
-      setState('failed')
-    }
+    } catch { setState('failed') }
   }
+  return (
+    <form onSubmit={send}>
+      <label>Name<input name="name" autoComplete="name" required /></label>
+      <label>Email<input name="email" type="email" autoComplete="email" required /></label>
+      <label className="wide">Message<textarea name="message" rows={rows} required /></label>
+      <input className="trap" name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      <div className="wide send">
+        <button className="button" disabled={state === 'sending'}>{state === 'sending' ? 'Sending' : 'Send message'}</button>
+        <p role="status">
+          {state === 'sent' && 'Message sent. Thank you.'}
+          {state === 'failed' && <>That didn’t send. Try again, or email <a href={`mailto:${site.email}`}>{site.email}</a>.</>}
+        </p>
+      </div>
+    </form>
+  )
+}
 
+/** The last stop on the road. */
+export default function Contact() {
   return (
     <section className="stop sign contact" id="contact">
-      <header>
+      <div>
         <h2>You’ve arrived.<br />Let’s talk.</h2>
-        <p>Hiring, building something, or just curious? Email me directly or send the form below.</p>
-      </header>
-      <ul className="ways">
-        <li><span>Email</span><CopyEmail /></li>
-        <li><span>LinkedIn</span><a href={site.linkedin} rel="me">in/jasonfangz</a></li>
-        <li><span>GitHub</span><a href={site.github} rel="me">codexfang</a></li>
-      </ul>
-      <form onSubmit={send}>
-        <fieldset>
-          <legend>What’s it about?</legend>
-          {topics.map((t, i) => (
-            <label key={t.name}>
-              <input type="radio" name="subject" value={t.name} checked={topic === i} onChange={() => setTopic(i)} />
-              <span><b>{t.name}</b>{t.ask}</span>
-            </label>
-          ))}
-        </fieldset>
-        <div className="fields">
-          <label>Your name<input ref={name} name="name" autoComplete="name" required /></label>
-          <label>Your email<input name="email" type="email" autoComplete="email" required /></label>
-          <label>Company or school (optional)<input name="company" autoComplete="organization" /></label>
-          <label className="wide">Message<textarea name="message" rows={6} placeholder={topics[topic].ask} required /></label>
-          <input className="trap" name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-          <div className="wide send">
-            <button className="button" disabled={state === 'sending'}>{state === 'sending' ? 'Sending' : 'Send message'}</button>
-            <p role="status">
-              {state === 'sent' && 'Message sent. Thank you.'}
-              {state === 'failed' && <>That didn’t send. Check your connection and try again, or email <a href={`mailto:${site.email}`}>{site.email}</a>.</>}
-            </p>
-          </div>
-        </div>
-      </form>
+        <p>Thanks for coming along for the drive. If something here caught your eye, I’d love to hear about it. Leave a quick note and we can take it from there.</p>
+        <Ways />
+      </div>
+      <Form rows={6} />
       <footer><p>© 2026 {site.name}</p><a href="#top">Drive back to the start</a></footer>
     </section>
+  )
+}
+
+/** The same form in a popup, from anywhere on the road. */
+export function Connect({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const box = useRef<HTMLDialogElement>(null)
+  useEffect(() => { const d = box.current!; if (open && !d.open) { d.showModal(); if (matchMedia('(hover: hover)').matches) d.querySelector('input')?.focus() } if (!open && d.open) d.close() }, [open])
+  return (
+    <dialog ref={box} className="connect" aria-labelledby="connect-title" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div>
+        <header><h2 id="connect-title">Let’s connect</h2><button type="button" onClick={onClose} aria-label="Close"><X aria-hidden="true" /></button></header>
+        <Form rows={4} />
+        <Ways />
+      </div>
+    </dialog>
   )
 }
