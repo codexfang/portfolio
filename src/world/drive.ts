@@ -368,6 +368,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
         const e = S.multiply(P).multiply(s.at).multiply(E).elements
         st.transform = `matrix3d(${e.map((n) => n.toFixed(9)).join(',')})`
       }
+      s.el.toggleAttribute('data-long', s.over > 0)
       if (s.over) st.setProperty('--pan', `${(pan / s.fit).toFixed(1)}px`) // keeps the next button in view down a long box
       st.opacity = seen.toFixed(3); st.zIndex = String(500 - i); st.pointerEvents = near < 1 ? 'auto' : 'none'
       s.el.toggleAttribute('data-on', near < 2)

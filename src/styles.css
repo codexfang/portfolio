@@ -227,6 +227,15 @@ html:not(.drive) .line b { display: none; }
 @media (max-width: 1240px) { .dash nav { margin-inline: 1rem 1.75rem; } }
 @media (max-width: 860px) { .dash li a { font-size: .8438rem; } }
 
+/* While driving, the header floats over the world. Its text gets a dark edge so it reads against bright skies too. */
+.drive .dash { background: linear-gradient(rgb(6 6 10 / .5), transparent); }
+.drive .dash li a { color: #fff; text-shadow: 0 0 .25rem rgb(6 6 10 / .95), 0 0 .7rem rgb(6 6 10 / .8), 0 1px 2px rgb(6 6 10 / .9); }
+.drive .dash li a::after { border-color: #fff; background: #20253f; box-shadow: 0 0 .6rem rgb(6 6 10 / .55); }
+.drive .dash li a[data-past]::after, .drive .dash li a[aria-current]::after { border-color: var(--hot); background: var(--hot); }
+.drive .line { background: rgb(255 255 255 / .55); box-shadow: 0 0 .6rem rgb(6 6 10 / .55); }
+/* Boxes taller than the screen stop just under it instead of scrolling behind the menu */
+.drive .stop[data-long] { clip-path: inset(calc(var(--pan, 0px) - 7px) -1rem -1rem); }
+
 /* The button that drives on to the next box, on phones and tablets */
 .onward { display: none; }
 @media (max-width: 800px) and (max-aspect-ratio: 13/10), (max-aspect-ratio: 1/1), (max-height: 520px) and (min-aspect-ratio: 13/10) {
