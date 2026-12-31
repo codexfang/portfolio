@@ -243,8 +243,9 @@ html:not(.drive) .line b { display: none; }
   .home .row { grid-column: 1 / -1; margin: .15rem 0 0; flex-wrap: nowrap; gap: .7rem; }
   .home .button { flex: 1; padding: .8em .6em; text-align: center; font-size: 1.125rem; }
 
-  .about p { margin-top: .9rem; font-size: clamp(1.0625rem, 4.4vw, 1.25rem); }
-  .about dl { gap: .8rem 1.6rem; justify-content: space-between; margin-top: 1.1rem; padding-top: 1rem; }
+  .about p { margin-top: 1rem; font-size: 1.125rem; line-height: 1.48; }
+  .about dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.25rem; margin-top: 1.3rem; padding-top: 1.2rem; }
+  .about dl div:last-child { grid-column: 1 / -1; }
   .about dt { font-size: .9375rem; }
   .about dd { font-size: 1.1875rem; }
 
@@ -253,8 +254,8 @@ html:not(.drive) .line b { display: none; }
   .exits b { font-size: 1.0938rem; }
   .exits :is(span, i) { font-size: clamp(.8125rem, 3.5vw, 1rem); }
 
-  /* Role boxes stand tall and narrow, like a road sign */
-  .drive .role { width: min(100vw - 2.6rem, 25rem); padding: 1.7rem 1.45rem 1.75rem; }
+  /* These boxes stand tall and narrow, like a road sign */
+  .drive .role, .drive .about { width: min(100vw - 2.6rem, 25rem); padding: 1.7rem 1.45rem 1.75rem; }
   .role h3 { font-size: clamp(2.1rem, 10vw, 2.6rem); }
   .job { font-size: 1.25rem; }
   .when { font-size: 1rem; }
@@ -300,12 +301,9 @@ html:not(.drive) .line b { display: none; }
   .mark b { font-size: 1.125rem; }
   .dash .button { padding: .55rem .85rem; font-size: .9375rem; }
   /* Only the stop you're at is named; the rest are dots */
-  .dash nav { margin: 0 .45rem; }
+  .dash nav { margin: 0 1.3rem 0 .75rem; }
   .dash li a { padding: 1.35rem .5rem 1.35rem; font-size: 0; }
-  .dash li a[aria-current] { padding: .3rem 0 1.4rem; font-size: .875rem; }
-  .dash li:first-child { justify-content: flex-start; } .dash li:last-child { justify-content: flex-end; }
-  .dash li:first-child a[aria-current]::after { left: 0; } .dash li:last-child a[aria-current]::after { left: 100%; }
-  .dash li:first-child a:not([aria-current]) { translate: -50% 0; } .dash li:last-child a:not([aria-current]) { translate: 50% 0; }
+  .dash li a[aria-current] { padding: .3rem 0 1.4rem; font-size: .8438rem; }
   .dash li a::after { bottom: .62rem; width: 10px; height: 10px; }
   .line { bottom: .8rem; height: 4px; }
   .line b { width: 26px; height: 15px; }
