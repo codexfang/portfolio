@@ -1,3 +1,5 @@
+import { skills } from './skills'
+
 /** Everything about you that is not a role or a project. */
 export const site = {
   url: 'https://www.fangux.com',
@@ -13,21 +15,19 @@ export const site = {
   formspree: 'https://formspree.io/f/xeoeqero',
 
   intro:
-    'Software engineer and founder in the San Francisco Bay Area. I build AI-driven systems that close the gap between research and everyday use.',
+    'I’m a founder and engineer studying at UC Berkeley. I’ve built robots that sort hardware, software that reads blueprints, and a newsroom that covers tech.',
 
   /** Third person, for search engines. */
   summary:
     'Jason Fang is a software engineer, founder and UC Berkeley student studying applied mathematics and computer science as a Regents’ and Chancellor’s Scholar.',
 
-  about: [
-    'I’m a software engineer, founder and student at UC Berkeley, where I study applied mathematics and computer science as a Regents’ and Chancellor’s Scholar.',
-    'I like building things that touch the real world: robots that sort hardware, software that reads blueprints, and a newsroom that ships every day.',
-  ],
+  about:
+    'I study applied mathematics and computer science at UC Berkeley as a Regents’ and Chancellor’s Scholar. Since 2022 I’ve founded three organizations and shipped work in robotics, computer vision and extended reality. I like problems where code has to hold up in the real world, whether that’s a robotic arm sorting old electronics or an engine that spots what changed in a building’s plans.',
 
   facts: [
-    { label: 'Studying', value: 'Applied Mathematics and Computer Science, UC Berkeley' },
-    { label: 'Working on', value: 'Techside News, IPMD, MLT Career Prep' },
-    { label: 'Next', value: 'Amazon, summer 2027' },
+    { label: 'Studying at', value: 'UC Berkeley' },
+    { label: 'Builds with', value: `${Math.floor(skills.flatMap((g) => g.items).length / 10) * 10}+ tools` },
+    { label: 'Community supported', value: '20,000+ members' },
   ],
 
   knowsAbout: [
