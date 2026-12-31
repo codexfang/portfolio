@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Github, Linkedin, Mail, X } from 'lucide-react'
+import { Check, Github, Linkedin, Mail, X } from 'lucide-react'
 import { site } from '../data/site'
 
 const ways = [
@@ -22,6 +22,15 @@ function Form({ rows }: { rows: number }) {
       setState('sent')
     } catch { setState('failed') }
   }
+  const thanks = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (state === 'sent') thanks.current?.focus() }, [state])
+  if (state === 'sent') return (
+    <div className="sent" ref={thanks} tabIndex={-1} role="status">
+      <Check aria-hidden="true" strokeWidth={3} />
+      <p><span>Please give up to 48 hours for a response.</span> <span>Thank you for your message.</span></p>
+      <button type="button" onClick={() => setState('idle')}>Send another message</button>
+    </div>
+  )
   return (
     <form onSubmit={send}>
       <label>Name<input name="name" autoComplete="name" required /></label>
@@ -31,7 +40,6 @@ function Form({ rows }: { rows: number }) {
       <div className="wide send">
         <button className="button" disabled={state === 'sending'}>{state === 'sending' ? 'Sending' : 'Send message'}</button>
         <p role="status">
-          {state === 'sent' && 'Message sent. Thank you.'}
           {state === 'failed' && <>That didn’t send. Try again, or email <a href={`mailto:${site.email}`}>{site.email}</a>.</>}
         </p>
       </div>

@@ -63,7 +63,7 @@ h1, h2 { font-weight: 700; line-height: .84; letter-spacing: -.045em; }
 .hud .mph { min-width: 6.6rem; justify-content: flex-end; border-left: 1px solid var(--rule); }
 .mph b { font-size: 1.25rem; }
 .hud button { border: 0; }
-.next { padding: .7rem 1.1rem; display: flex; align-items: center; gap: .7rem; text-align: left; background: var(--hot); color: var(--on-hot); }
+.next { padding: .7rem 1.1rem; display: flex; align-items: center; gap: .3em; text-align: left; background: var(--hot); color: var(--on-hot); }
 .next:hover { background: #fff; }
 .next b { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 kbd { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 4px; background: #2a2d42; box-shadow: 0 2px 0 #4b5070; }
@@ -203,6 +203,12 @@ form .trap { position: absolute; left: -300vw; width: 1px; }
 .send { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; }
 .send .button { padding: .9rem 1.9rem; font-size: 1.1875rem; }
 .send p:empty { display: none; }
+.sent { display: grid; justify-items: center; align-content: center; gap: .7rem; min-height: 19rem; padding: 2rem 1.25rem; border-radius: 6px; background: var(--bg); text-align: center; outline: 0; animation: arrive .4s cubic-bezier(.2, .9, .3, 1); }
+.sent svg { width: 4.25rem; height: 4.25rem; padding: 1rem; border-radius: 50%; background: var(--hot); color: var(--on-hot); }
+.sent p { max-width: 22rem; margin-top: .7rem; font-size: 1.4375rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; text-wrap: balance; }
+.sent p span { display: block; text-wrap: balance; }
+.sent button { margin-top: .6rem; padding: .4rem; border: 0; background: none; color: var(--quiet); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+.sent button:hover { color: var(--hot); }
 .connect { margin: auto; width: min(36rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; border: 0; border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 2px var(--hot), 0 2rem 6rem rgb(0 0 0 / .6); }
 .connect::backdrop { background: rgb(4 4 10 / .66); }
 .connect[open] { animation: arrive .28s cubic-bezier(.2, .9, .3, 1); }
@@ -355,6 +361,8 @@ html:not(.drive) .line b { display: none; }
   .skills > div { gap: .7rem 1.5rem; margin-top: .5rem; } .skills section { padding-top: .45rem; } .skills h3 { font-size: 1.125rem; margin-bottom: .35rem; } .skills ul { gap: .25rem; } .skills li { padding: .12rem .45rem .18rem; font-size: .8125rem; }
   .contact { gap: .8rem 1.75rem; } .contact h2 + p { margin-top: .5rem; font-size: .9688rem; line-height: 1.36; } .contact .ways { margin-top: .7rem; } .contact .ways a { width: 2.75rem; height: 2.75rem; } .contact .ways svg { width: 1.25rem; height: 1.25rem; } .contact > footer { padding-top: .5rem; font-size: .9375rem; }
   form { gap: .5rem .8rem; } form :is(input, textarea) { margin-top: .15rem; padding: .4rem .6rem; font-size: 1rem; } form textarea { height: 4rem; } .send .button { padding: .5rem 1.3rem; font-size: 1rem; }
+  .sent { min-height: 0; padding: .9rem 1rem; gap: .35rem; } .sent svg { width: 2.75rem; height: 2.75rem; padding: .6rem; } .sent p { margin-top: .2rem; font-size: 1.125rem; } .sent p span { display: block; text-wrap: balance; }
+.sent button { margin-top: 0; }
   .connect > div { padding: 1rem 1.25rem; } .connect header { margin-bottom: .5rem; } .connect h2 { font-size: 1.7rem; } .connect .ways { margin-top: .7rem; padding-top: .7rem; }
 }
 
