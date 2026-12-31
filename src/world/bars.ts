@@ -1,0 +1,22 @@
+/** The colour of the road and of the sky behind the header at each stop, by address. A phone's browser bars take these. */
+export const bars: Record<string, [road: string, sky: string]> = {
+  'about': ['#0e182f', '#060305'],
+  'alterect': ['#1535e7', '#0e3178'],
+  'amazon': ['#301758', '#310e52'],
+  'contact': ['#1f3481', '#586b86'],
+  'experience': ['#32135f', '#613e71'],
+  '': ['#0b1834', '#000107'],
+  'how-alterect-works': ['#1635e7', '#102f76'],
+  'how-stratus-works': ['#232e2e', '#4f5756'],
+  'idx-exchange': ['#250c4f', '#340e54'],
+  'ipmd': ['#49306b', '#3b1958'],
+  'mlt': ['#2e1555', '#2f0e51'],
+  'pilotcity': ['#42318c', '#604664'],
+  'san-leandro-2050': ['#361c5e', '#2d0a50'],
+  'seeed-studio': ['#2b174c', '#2e0c50'],
+  'skills': ['#1d3717', '#324834'],
+  'stratus': ['#212c2c', '#505756'],
+  'techside-news': ['#442762', '#2a0b4e'],
+  'techtuality-global': ['#56376b', '#3e2454'],
+  'tnerf': ['#3b1e61', '#2a0a4d'],
+}

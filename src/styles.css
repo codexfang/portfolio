@@ -52,9 +52,11 @@ h1, h2 { font-weight: 700; line-height: .84; letter-spacing: -.045em; }
 .dash li a:hover, .dash li a[aria-current] { color: #fff; }
 .dash li a[data-past]::after, .dash li a[aria-current]::after { border-color: var(--hot); background: var(--hot); }
 .line { position: absolute; left: 0; right: 0; bottom: .68rem; height: 5px; border-radius: 3px; background: #565a70; }
+.line :is(i, b) { will-change: transform; }
 .line i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--done)); background: var(--hot); border-radius: 3px; }
-.line b { position: absolute; z-index: 2; left: calc(var(--done) * 100%); top: 50%; width: 36px; height: 20px; translate: -50% -50%; border-radius: 7px; background: #fff; box-shadow: 0 0 0 4px var(--bg), 14px 0 26px 2px rgb(61 245 139 / .75); }
-.line b::after { content: ''; position: absolute; inset: 4px 7px 4px 16px; border-radius: 3px; background: var(--bg); }
+.line b { position: absolute; z-index: 2; inset: 0; transform: translateX(calc(var(--done) * 100%)); }
+.line b::before { content: ''; position: absolute; left: 0; top: 50%; width: 36px; height: 20px; translate: -50% -50%; border-radius: 7px; background: #fff; box-shadow: 0 0 0 4px var(--bg), 14px 0 26px 2px rgb(61 245 139 / .75); }
+.line b::after { content: ''; position: absolute; left: -2px; top: 50%; width: 13px; height: 12px; translate: 0 -50%; border-radius: 3px; background: var(--bg); }
 .hud { position: fixed; z-index: 900; right: clamp(1rem, 2.6vw, 2.5rem); bottom: 1.1rem; display: none; align-items: stretch; font-weight: 600; }
 .drive .hud { display: flex; transition: translate .35s, opacity .3s, visibility .35s; }
 .hud[data-away] { translate: 0 .7rem; opacity: 0; visibility: hidden; }
@@ -83,7 +85,7 @@ html.drive { overflow: hidden; }
 .drive .road { height: calc(100% + var(--under, 0px)); }
 .drive .world { position: absolute; inset: 0; padding: 0; display: block; overflow: clip; pointer-events: none; }
 .drive .stop, .drive .sign { position: absolute; top: 0; left: 0; width: 62vw; transform-origin: 0 0; opacity: 0; will-change: transform; }
-.drive .stop[data-on] { will-change: auto; }
+.drive .stop[data-still] { will-change: auto; }
 .drive .home { width: calc(100vw - 2 * clamp(1.25rem, 3.4vw, 3.5rem)); }
 .drive .about { width: min(48rem, 52vw); }
 .drive .exits { width: min(76rem, 78vw); }
@@ -252,9 +254,10 @@ html.loading { overflow: hidden; }
   .onward svg { width: 1.2rem; height: 1.2rem; }
   .onward:active { background: #fff; }
   /* Under the box, no button around it: road chevrons that light up one after another, pointing the way back */
-  .drive .back { position: absolute; top: calc(100% + .45rem); right: -.1rem; display: flex; align-items: center; padding: .5rem .2rem .5rem .9rem; color: #fff; font-size: 1.1875rem; font-weight: 700; line-height: 1.4; letter-spacing: .01em; text-decoration: none; transform: skewX(-9deg); text-shadow: 0 0 .25rem rgb(6 6 10 / .95), 0 0 .8rem rgb(6 6 10 / .85), 0 1px 2px rgb(6 6 10 / .9); }
-  .back i { width: .62rem; height: 1rem; margin-right: .06rem; background: var(--hot); clip-path: polygon(62% 0, 100% 0, 38% 50%, 100% 100%, 62% 100%, 0 50%); opacity: .25; animation: chevron 1.5s infinite; }
-  .back i:nth-child(2) { animation-delay: -.2s; } .back i:nth-child(1) { animation-delay: 0s; } .back i:nth-child(3) { margin-right: .5rem; animation-delay: -.4s; }
+  .drive .back { position: absolute; top: calc(100% + .45rem); left: .1rem; display: flex; align-items: center; padding: .5rem .9rem .5rem .2rem; color: #fff; font-size: 1.1875rem; font-weight: 700; line-height: 1.4; letter-spacing: .01em; text-decoration: none; transform: skewX(-9deg); text-shadow: 0 0 .25rem rgb(6 6 10 / .95), 0 0 .8rem rgb(6 6 10 / .85), 0 1px 2px rgb(6 6 10 / .9); }
+  .back i { width: .62rem; height: 1rem; margin-right: .06rem; background: var(--hot); clip-path: polygon(62% 0, 100% 0, 38% 50%, 100% 100%, 62% 100%, 0 50%); opacity: .25; }
+  [data-on] > .back i { animation: chevron 1.5s infinite; }
+  [data-on] > .back i:nth-child(2) { animation-delay: -.2s; } .back i:nth-child(3) { margin-right: .5rem; } [data-on] > .back i:nth-child(3) { animation-delay: -.4s; }
   .back:active { color: var(--hot); }
   .alerts li { text-wrap: pretty; }
 }
@@ -292,8 +295,10 @@ html.loading { overflow: hidden; }
 
   .exits ol { columns: 1; margin-top: .8rem; }
   .exits li a { padding: .5rem .5rem .55rem; margin-inline: -.5rem; gap: 0 .6rem; }
-  .exits b { font-size: 1.0938rem; }
-  .exits :is(span, i) { font-size: clamp(.8125rem, 3.5vw, 1rem); }
+  .exits b { font-size: min(1.0938rem, 4.6vw); }
+  .exits :is(span, i) { font-size: clamp(.6875rem, 3.5vw, 1rem); }
+  .exits li a { align-items: baseline; } .exits b { grid-column: 1; white-space: nowrap; } .exits i { grid-area: 1 / 2; } .exits span { grid-column: 1 / -1; white-space: nowrap; } /* name and dates share a line, the role gets its own */
+  .role .job { white-space: nowrap; font-size: min(1.25rem, (100vw - 5.5rem) * .065); }
 
   /* These boxes stand tall and narrow, like a road sign */
   .drive .role, .drive .about { width: min(100vw - 2.6rem, 25rem); padding: 1.7rem 1.45rem 1.75rem; }
@@ -354,8 +359,8 @@ html.loading { overflow: hidden; }
   .dash li a[aria-current] { padding: .3rem 0 1.4rem; font-size: .8438rem; }
   .dash li a::after { bottom: .62rem; width: 10px; height: 10px; }
   .line { bottom: .8rem; height: 4px; }
-  .line b { width: 26px; height: 15px; }
-  .line b::after { inset: 3px 5px 3px 11px; }
+  .line b::before { width: 26px; height: 15px; }
+  .line b::after { width: 10px; height: 9px; }
   .hud .mph { min-width: 4.7rem; padding: .5rem .6rem; font-size: .9375rem; }
   .hud .mph b { font-size: 1.125rem; }
   .next { padding: .55rem .8rem; }
@@ -379,7 +384,7 @@ html.loading { overflow: hidden; }
   .dash .button { padding: .4rem .9rem; font-size: .9375rem; }
   .dash li a { padding: .1rem .3rem 1.2rem; font-size: .875rem; }
   .dash li a::after { bottom: .28rem; width: 11px; height: 11px; }
-  .line { bottom: .47rem; height: 4px; } .line b { width: 28px; height: 15px; } .line b::after { inset: 3px 5px 3px 12px; }
+  .line { bottom: .47rem; height: 4px; } .line b::before { width: 28px; height: 15px; } .line b::after { width: 11px; height: 9px; }
   .hud { right: max(.9rem, env(safe-area-inset-right)); bottom: max(.5rem, env(safe-area-inset-bottom)); font-size: .9375rem; }
   .hud .mph, .next { padding: .35rem .8rem; } .hud .mph b { font-size: 1.0625rem; } .hud .mph { min-width: 5.4rem; }
   .tip { top: auto; bottom: max(.5rem, env(safe-area-inset-bottom)); left: max(.9rem, env(safe-area-inset-left)); padding: .35rem .9rem .4rem; font-size: .9375rem; transform: none; animation: none; }
@@ -396,6 +401,7 @@ html.loading { overflow: hidden; }
   .home h1 + p { margin-top: .6rem; font-size: 1.0625rem; } .home .row { margin-top: .7rem; } .home .button { padding: .55em 1.2em; font-size: 1rem; }
   .about p { margin-top: .5rem; font-size: 1.0313rem; line-height: 1.34; }
   .about dl { margin-top: .7rem; padding-top: .6rem; } .about dt { font-size: .875rem; } .about dd { font-size: 1.0625rem; }
+  .exits li a { align-items: baseline; } .exits b { grid-column: 1; white-space: nowrap; } .exits i { grid-area: 1 / 2; } .exits span { grid-column: 1 / -1; white-space: nowrap; } /* name and dates share a line, the role gets its own */
   .exits ol { margin-top: .4rem; } .exits li a { padding: .25rem .5rem .3rem; } .exits b { font-size: 1rem; } .exits :is(span, i) { font-size: .8125rem; }
   .role h3 { font-size: 1.8rem; } .role .job, .job { margin-top: .15rem; font-size: 1.125rem; } .when { margin-top: 0; font-size: .9375rem; } .when + p { margin-top: .5rem; font-size: 1rem; line-height: 1.36; } .role .row { margin-top: .5rem; font-size: 1rem; }
   .project { gap: 1.2rem; } .project h2 { font-size: 2.2rem; } .project .job { margin: .1rem 0 .3rem; } .project .job + p { font-size: .9375rem; line-height: 1.36; } .project .row { margin-top: .5rem; }
@@ -420,5 +426,6 @@ html.loading { overflow: hidden; }
   .drive .build li:not([data-open]) p { display: none; }
   .drive .build li[data-open] p { margin: 0 0 .8rem; }
 }
+@media (max-height: 520px) and (min-aspect-ratio: 13/10) and (max-width: 720px) { .exits b { font-size: .8125rem; } .exits :is(span, i) { font-size: .6875rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 @media print { canvas, .dash, .hud, form { display: none !important; } }

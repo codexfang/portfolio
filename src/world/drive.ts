@@ -1,11 +1,13 @@
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { projects } from '../data/projects'
 import { roles } from '../data/experience'
-import { stopAt } from '../data/stops'
+import { stopAt, stops as places } from '../data/stops'
+import { bars } from './bars'
 import { lettering } from './kit'
 import { makeCar } from './car'
 import { CONTACT, GATES, PROJECT, STOP, place, spot } from './route'
@@ -100,29 +102,40 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
         const c = (v: number) => clamp(v * 0.5 + 0.5), W = read.width, H = read.height, sx = Math.floor(c(x0) * W), sy = Math.floor(c(y0) * H), sw = Math.ceil(c(x1) * W) - sx, sh = Math.ceil(c(y1) * H) - sy
         if (sw > 0 && sh > 0) {
           read.scissor.set(sx, sy, sw, sh); read.scissorTest = true; r.setRenderTarget(read)
-          r.shadowMap.needsUpdate = !fresh.has(cur + 1) || tick % 6 === 3; fresh.add(cur + 1)
+          r.shadowMap.needsUpdate = !fresh.has(cur + 1) || tick % 8 === 3; fresh.add(cur + 1)
           r.clippingPlanes = [g.plane]; next.scene.add(rig); next.sky.position.copy(camera.position); r.render(next.scene, camera); r.clippingPlanes = never
           read.scissorTest = false; r.setRenderTarget(read); r.clearDepth()
         }
         hole.position.copy(g.p); hole.quaternion.copy(g.g.quaternion); hole.scale.setScalar(R); r.render(holeScene, camera)
       }
       // Shadows change slowly, so they don't need drawing on every frame.
-      r.shadowMap.needsUpdate = !fresh.has(cur) || tick % (still ? 5 : 2) === 0; fresh.add(cur)
+      r.shadowMap.needsUpdate = !fresh.has(cur) || tick % (still ? Math.max(5, LEVELS[tier][3]) : LEVELS[tier][3]) === 0; fresh.add(cur)
       here.scene.add(rig); here.sky.position.copy(camera.position); r.render(here.scene, camera)
     }
   }
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: lite ? 2 : 4 }))
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.5, 1)
   const full = bloom.setSize.bind(bloom); bloom.setSize = (x, y) => full(x / 2, y / 2) // a glow is soft anyway
-  composer.addPass(new WorldPass()); composer.addPass(bloom); composer.addPass(new OutputPass())
-  let tier = Number(html.dataset.quality ?? 0), spent = 0, frames = 0
+  const sharp = new FXAAPass() // cheap smooth edges, for when the good ones cost too much
+  composer.addPass(new WorldPass()); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(sharp)
+  /**
+   * How much to draw, best first: pixels on a computer and on a phone (in millions), edge samples, frames between shadows.
+   * Smooth edges cost the most by far, so they go first and the effects stay. Nothing here makes a shader compile again,
+   * so changing level is quick.
+   */
+  const LEVELS = [[2.1, 0.9, 4, 2], [1.7, 0.8, 2, 2], [1.5, 0.72, 0, 3], [1.05, 0.55, 0, 4], [0.7, 0.4, 0, 6], [0.36, 0.26, 0, 12]] as const, WORST = LEVELS.length - 1
+  const kept = () => { try { return Number(sessionStorage.getItem('level') ?? -1) } catch { return -1 } }
   const locked = 'quality' in html.dataset
+  let tier = locked ? Math.min(WORST, Number(html.dataset.quality)) : Math.max(0, kept()), spent = 0, frames = 0, slow = 0, strikes = 0, drawn = -1
   function resize() {
     w = Math.max(1, o.canvas.clientWidth); h = Math.max(1, o.canvas.clientHeight)
     // A budget of pixels, whatever the size of the screen
-    const dpr = Math.min(devicePixelRatio, 1.75, Math.sqrt([lite ? 0.9e6 : 2.3e6, 1.5e6, 0.95e6, 0.32e6][tier] / (w * h))); dprU.value = dpr
+    const dpr = Math.min(devicePixelRatio, 1.75, Math.sqrt((LEVELS[tier][lite ? 1 : 0] * 1e6) / (w * h))); dprU.value = dpr
+    const samples = Math.min(LEVELS[tier][2], lite ? 2 : 4)
+    if (samples !== drawn) { drawn = samples; for (const t of [composer.renderTarget1, composer.renderTarget2]) { t.samples = samples; t.dispose() } }
+    sharp.enabled = samples === 0
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h)
-    bloom.enabled = tier < 3; renderer.shadowMap.enabled = tier < 3; fresh.clear()
+    bloom.enabled = tier < WORST; fresh.clear()
   }
 
   // ---- Stops
@@ -361,24 +374,37 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     bloom.strength = world.bloom + rush * 0.25
     composer.render(dt)
     screens(at)
-    if (at.reading && !auto && !gas && focus > 0.97 && blended !== at.i) { blended = at.i; blend() }
+    if (lite && at.reading && !auto && !gas && focus > 0.97 && blended !== at.i) { blended = at.i; blend() }
     o.onStatus({ s: m, index: active, mph, busy: (small || short) && at.reading && at.i > 0, parked: at.reading && !auto && !gas && Math.abs(v) < 1, world: cur })
-    // Slow computer? Draw with less detail, sooner the slower it is. Too slow even then: show the plain page.
-    if (!locked && 'built' in html.dataset && last) {
-      spent += ms; frames++
-      if (frames === 40 || spent > 2600) { const each = spent / frames; spent = frames = 0; if (each > 21) { if (tier < 3) { tier = Math.min(3, tier + (each > 90 ? 2 : 1)); resize() } else if (each > 260) throw new Error('Too slow for 3D here') } }
+    // Falling behind? Draw a little less. One bad moment doesn't count, unless it's very bad.
+    if (!locked && !calm && 'built' in html.dataset && last) {
+      spent += ms; frames++; if (ms > 25) slow++
+      if (frames === 30 || spent > 1500) {
+        const each = spent / frames, bad = each > 19 || slow > frames * 0.2; spent = frames = slow = 0
+        strikes = bad ? strikes + 1 : 0
+        if (bad && (strikes > 1 || each > 32)) {
+          if (tier < WORST) lower(each > 75 ? 3 : each > 38 ? 2 : 1); else if (each > 260) throw new Error('Too slow for 3D here')
+        }
+      }
     }
+  }
+  function lower(by: number) {
+    tier = Math.min(WORST, tier + by); strikes = 0; resize(); composer.render(0.016) // changing size clears the picture, so draw it again before anyone sees
+    try { sessionStorage.setItem('level', String(tier)) } catch { /* private window */ }
+  }
+  /** Times a few frames before anyone is looking, to begin at a level this device can keep up with. */
+  function tryOut() {
+    if (locked || kept() >= 0) return
+    const gl = renderer.getContext(), px = new Uint8Array(4), time = () => { let best = 1e9; for (let k = 0; k < 3; k++) { const t = performance.now(); composer.render(0.016); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); best = Math.min(best, performance.now() - t) } return best }
+    const each = time(); if (each > 11) lower(each > 60 ? 5 : each > 34 ? 4 : each > 22 ? 3 : each > 15 ? 2 : 1)
   }
 
   /** Colours the browser's own bars like the picture: the page behind them takes the road's colour, the theme the sky's. */
   let blended = -1
-  const shade = (row: number, k: number) => {
-    const gl = renderer.getContext(), W = gl.drawingBufferWidth, px = new Uint8Array(4 * W); gl.readPixels(0, row, W, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
-    return `rgb(${[0, 1, 2].map((c) => { let t = 0; for (let n = c; n < px.length; n += 4) t += px[n]; return Math.round((t / W) * k) }).join(' ')})`
-  }
   function blend() {
-    document.body.style.backgroundColor = html.style.backgroundColor = shade(2, 1)
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', shade(renderer.getContext().drawingBufferHeight - 3, 0.55))
+    const c = bars[places.find((q) => q.id === stops[blended].id)?.path || 'home']; if (!c) return
+    document.body.style.backgroundColor = html.style.backgroundColor = c[0]
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', c[1])
   }
 
   const E = new THREE.Matrix4(), S = new THREE.Matrix4()
@@ -389,8 +415,10 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
       if (near < best) { best = near; active = i }
       const seen = auto && s !== auto.stop && Math.abs(auto.from - s.s) > 1 ? 0 : d > 0 ? smooth((35 - d) / 13) : 1 - smooth((-d - (s.s === 0 ? 0.6 : 2)) / 7)
       const pan = i === at.i && at.reading ? at.pan : d > 0 ? 0 : s.over
-      if (seen <= 0.01) { if (st.opacity !== '0') { st.opacity = '0'; st.transform = 'translate(-300vw, 0)'; st.pointerEvents = 'none'; s.el.removeAttribute('data-on') } return }
-      if (at.reading && i === at.i && focus > 0.985) st.transform = `translate(${Math.round(s.left)}px, ${Math.round(s.top - pan)}px)${s.fit === 1 ? '' : ` scale(${s.fit.toFixed(4)})`}`
+      if (seen <= 0.01) { if (st.opacity !== '0') { st.opacity = '0'; st.transform = 'translate(-300vw, 0)'; st.pointerEvents = 'none'; s.el.removeAttribute('data-on'); s.el.removeAttribute('data-still') } return }
+      const flat = at.reading && i === at.i && focus > 0.985
+      s.el.toggleAttribute('data-still', flat && s.fit !== 1) // drawn afresh once, at its final size, instead of on every frame of the way in
+      if (flat) st.transform = `translate(${Math.round(s.left)}px, ${Math.round(s.top - pan)}px)${s.fit === 1 ? '' : ` scale(${s.fit.toFixed(4)})`}`
       else {
         // Page pixels → the screen's place in the world → this camera → page pixels
         E.makeTranslation(0, -pan / s.fit, 0); S.set(vw / 2, 0, 0, vw / 2, 0, -vh / 2, 0, vh / 2, 0, 0, 1, 0, 0, 0, 0, 1)
@@ -500,7 +528,17 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   }
   const fail = (e?: unknown) => { if (dead) return; if (e) console.error(e); close(); o.onFail() }
   listen(o.canvas, 'webglcontextlost', () => fail('The graphics context was lost'))
-  const loop = (now: number) => { if (dead) return; try { step(now) } catch (e) { return fail(e) } frame = requestAnimationFrame(loop) }
+  /** Parked at a box on a phone, or behind a popup or the Stratus demo, half the frames are plenty. It keeps the device cool, and a hot phone is a slow one. */
+  let calm = false
+  const loop = (now: number) => {
+    if (dead) return
+    frame = requestAnimationFrame(loop)
+    const parkedUp = still && focus > 0.99 && !auto && !gas && !swipe && !keys.size && Math.abs(page - y) < 0.3 && Math.abs(fling) < 8
+    calm = parkedUp && (dialog() || ((small || short) && active > 0) || stops[active].id === 'stratus')
+    // Fast displays ask for up to 240 frames a second. A steady 60 or so looks smoother than a struggling 120.
+    if (last && now - last < (calm ? 30 : 10.5)) return
+    try { step(now) } catch (e) { cancelAnimationFrame(frame); fail(e) }
+  }
 
   // The page stays an ordinary page until a real picture has been drawn.
   try {
@@ -509,6 +547,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     const gl = renderer.getContext(), px = new Uint8Array(4 * 64), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; let light = 0
     for (let k = 1; k < 10; k++) { gl.readPixels(Math.floor(W / 2) - 32, Math.floor((H * k) / 10), 64, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); light = Math.max(light, ...px.filter((_, n) => n % 4 !== 3)) }
     if (light < 12) throw new Error('The scene drew nothing')
+    tryOut()
   } catch (e) { fail(e); return null }
   stops.forEach((s) => fit.observe(s.el))
   listen(document, 'visibilitychange', () => { cancelAnimationFrame(frame); last = 0; if (!document.hidden && !dead) frame = requestAnimationFrame(loop) })
@@ -518,8 +557,8 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     const back: THREE.Object3D[] = [], hidden: THREE.Object3D[] = []; q.scene.traverse((x) => { if (x.frustumCulled) { x.frustumCulled = false; back.push(x) } if (!x.visible) { x.visible = true; hidden.push(x) } })
     renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(speck); renderer.render(q.scene, camera); renderer.setRenderTarget(null); back.forEach((x) => { x.frustumCulled = true }); hidden.forEach((x) => { x.visible = false })
   }
-  // Build the worlds ahead while you look at the first one
-  void (async () => { for (let i = 1; i < 6; i++) { await new Promise((r) => setTimeout(r, 160)); if (dead) return; try { const q = need(i); await renderer.compileAsync(q.scene, camera); warm(q) } catch (e) { return fail(e) } } html.dataset.built = ''; dispatchEvent(new Event('built')) })()
+  // Build the worlds ahead while the car is parked, where a short pause can't be seen
+  void (async () => { for (let i = 1; i < 6; i++) { let waited = 0; do await new Promise((r) => setTimeout(r, 160)); while (!dead && (!still || auto || gas || swipe) && worlds.length > cur + 1 && (waited += 160) < 5000); if (dead) return; try { const q = need(i); await renderer.compileAsync(q.scene, camera); warm(q) } catch (e) { return fail(e) } } html.dataset.built = ''; dispatchEvent(new Event('built')) })()
 
   return { go, next: () => { const s = stops[Math.min(stops.length - 1, active + 1)]; begin(s) }, close }
 }
