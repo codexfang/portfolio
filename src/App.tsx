@@ -142,7 +142,7 @@ export default function App() {
           <button tabIndex={-1} data-key="left"><kbd data-dir="left" /></button><button tabIndex={-1} data-key="go"><kbd data-dir="up" /></button><button tabIndex={-1} data-key="right"><kbd data-dir="right" /></button>
         </div>
         <p className="mph" aria-hidden="true"><b ref={speed}>0</b> mph</p>
-        {ahead && <button className="next" onClick={() => drive.current?.next()}><span>Next stop</span><b>{ahead.name}</b></button>}
+        {ahead && <button className="next" onClick={() => drive.current?.next()}><span>Next stop:</span><b>{ahead.name}</b></button>}
       </div>
       <Connect open={open} onClose={() => setOpen(false)} />
     </>
