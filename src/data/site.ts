@@ -28,7 +28,7 @@ export const site = {
   facts: [
     { label: 'Studying at', value: 'UC Berkeley' },
     { label: 'Builds with', value: `${Math.floor(skills.flatMap((g) => g.items).length / 10) * 10}+ tools` },
-    { label: 'Community supported', value: '20,000+ members' },
+    { label: 'Grew a community of', value: '20,000+ members' },
   ],
 
   knowsAbout: [
