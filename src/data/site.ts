@@ -8,7 +8,7 @@ export const site = {
   email: 'jason@fangux.com',
   title: 'Jason Fang | Software Engineer & Founder, UC Berkeley',
   description:
-    'Jason Fang is a software engineer and founder at UC Berkeley. He built Alterect, Stratus and Techside News. See his work, play with it, and get in touch.',
+    'Jason Fang is a software engineer and founder at UC Berkeley, and an incoming Amazon intern. He built Alterect, Stratus and Techside News. See his work.',
   region: 'San Francisco Bay Area',
   linkedin: 'https://www.linkedin.com/in/jasonfangz/',
   github: 'https://github.com/codexfang',
@@ -30,6 +30,10 @@ export const site = {
     { label: 'Builds with', value: `${Math.floor(skills.flatMap((g) => g.items).length / 10) * 10}+ tools` },
     { label: 'Grew a community of', value: '20,000+ members' },
   ],
+
+  /** Tells search engines which Jason Fang this is. There are several, some also from Berkeley. */
+  known: 'Founder of Techside News, creator of Alterect and Stratus, and applied mathematics and computer science student at UC Berkeley',
+  award: 'Regents’ and Chancellor’s Scholar, UC Berkeley',
 
   knowsAbout: [
     'Software engineering', 'Artificial intelligence', 'Machine learning', 'Edge AI', 'Computer vision', 'Robotics',

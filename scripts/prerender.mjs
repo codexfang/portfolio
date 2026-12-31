@@ -16,6 +16,8 @@ const person = {
   image: { '@type': 'ImageObject', url: `${site.url}/jason-fang.jpg`, width: 960, height: 1006 },
   jobTitle: site.jobTitle,
   description: site.summary,
+  disambiguatingDescription: site.known,
+  award: site.award,
   email: `mailto:${site.email}`,
   homeLocation: { '@type': 'Place', name: site.region },
   affiliation: { '@type': 'CollegeOrUniversity', name: 'University of California, Berkeley', sameAs: 'https://www.berkeley.edu/' },
@@ -32,6 +34,9 @@ const graph = {
     { '@type': 'WebSite', '@id': `${site.url}/#site`, url: `${site.url}/`, name: site.name, publisher: { '@id': me } },
     { '@type': 'ProfilePage', '@id': `${site.url}/#page`, url: `${site.url}/`, name: site.title, description: site.description, dateModified: today, isPartOf: { '@id': `${site.url}/#site` }, mainEntity: { '@id': me } },
     person,
+    ...roles.filter((r) => r.role.startsWith('Founder')).map((r) => ({
+      '@type': 'Organization', '@id': `${site.url}${to(r.slug)}`, name: r.company, ...(r.short && { alternateName: r.short }), ...(r.links && { url: r.links[0].url }), foundingDate: r.start, founder: { '@id': me },
+    })),
     {
       '@type': 'ItemList', name: 'Experience', itemListElement: roles.map((r, i) => ({
         '@type': 'ListItem', position: i + 1, url: site.url + to(r.slug),
@@ -100,7 +105,7 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 
 // The old site had one page for all projects. Send it to the first one.
 const first = to(projects[0].slug)
-await put('projects', `<!doctype html><html lang="en"><meta charset="utf-8"><title>${site.name}</title><link rel="canonical" href="${site.url}/"><meta http-equiv="refresh" content="0; url=${first}"><a href="${first}">Go to projects</a></html>\n`)
+await put('projects', `<!doctype html><html lang="en"><meta charset="utf-8"><title>${site.name}</title><link rel="icon" href="/favicon.svg"><link rel="canonical" href="${site.url}/"><meta http-equiv="refresh" content="0; url=${first}"><a href="${first}">Go to projects</a></html>\n`)
 await writeFile('dist/404.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | ${site.name}</title>
 <style>body{margin:0;min-height:100vh;display:grid;align-content:center;padding:6vw;background:#06060a;color:#fff;font:400 1.25rem/1.4 "Helvetica Neue",Arial,sans-serif}h1{font-size:clamp(2.5rem,8vw,6rem);line-height:.95;letter-spacing:-.04em;margin:0 0 1.5rem}a{color:inherit;font-weight:700}</style></head>
