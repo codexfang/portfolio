@@ -24,7 +24,7 @@ export const projects: Project[] = [
     ],
     links: [
       { label: 'Visit Alterect', url: 'https://www.alterect.com/' },
-      { label: 'Source code', url: 'https://github.com/codexfang/alterect' },
+      { label: 'Source code', url: 'https://github.com/jasonshipscode/alterect' },
     ],
     tools: ['Python', 'OpenCV', 'FastAPI', 'Supabase', 'PostgreSQL', 'React', 'TypeScript'],
   },
@@ -42,7 +42,7 @@ export const projects: Project[] = [
       { title: 'Swappable by design', text: 'Abstract arm, classifier and telemetry protocols let any camera, model or MQTT backend slot in.' },
       { title: 'Cloud telemetry', text: 'AWS IoT Core streams telemetry, Rekognition is the backup vision model, and DynamoDB keeps the logs.' },
     ],
-    links: [{ label: 'Source code', url: 'https://github.com/codexfang/stratus' }],
+    links: [{ label: 'Source code', url: 'https://github.com/jasonshipscode/stratus' }],
     tools: ['Python', 'YOLO-World', 'OpenCV', 'AWS IoT Core', 'AWS Rekognition', 'DynamoDB'],
   },
 ]

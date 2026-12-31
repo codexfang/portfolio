@@ -11,8 +11,8 @@ export const site = {
   title: 'Jason Fang | Software Engineer',
   description: 'A software engineer studying applied mathematics and computer science at UC Berkeley.',
   region: 'San Francisco Bay Area',
-  linkedin: 'https://www.linkedin.com/in/jasonfangz/',
-  github: 'https://github.com/codexfang',
+  linkedin: 'https://www.linkedin.com/in/jasonships/',
+  github: 'https://github.com/jasonshipscode',
   /** The contact form sends through web3forms.com. This key is meant to be public. */
   form: { url: 'https://api.web3forms.com/submit', key: '8da33b6c-3133-47e4-9172-92c90c49366c' },
 
