@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type PointerEvent } from 'react'
 import { W, H, pieces, shell, compare, risk, type Piece, type Trade } from '../blueprint'
 
 type At = Record<string, [number, number]>
@@ -14,6 +14,13 @@ const clampTo = (p: Piece, x: number, y: number): [number, number] => [
   p.slide === 'x' ? p.y : Math.max(38, Math.min(412 - p.h, y)),
 ]
 
+type Result = { score: ReturnType<typeof risk>; count: number; moved: { id: string; name: string; trade: Trade; by: string }[] }
+/** The latest comparison, shared by the drawing and its report. */
+let latest: Result | null = null
+const readers = new Set<() => void>()
+const setResult = (r: Result) => { latest = r; readers.forEach((f) => f()) }
+const useResult = () => useSyncExternalStore((f) => { readers.add(f); return () => { readers.delete(f) } }, () => latest, () => null)
+
 /** A floor plan you can rearrange, with the change detection running as you do. */
 export default function Blueprint() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -22,7 +29,6 @@ export default function Blueprint() {
   const drag = useRef<{ p: Piece; dx: number; dy: number } | null>(null)
   const over = useRef<string | null>(null)
   const kick = useRef(() => {})
-  const [result, setResult] = useState<{ score: ReturnType<typeof risk>; count: number; moved: { id: string; name: string; trade: Trade; by: string }[] } | null>(null)
 
   useEffect(() => {
     const el = canvas.current!, c = el.getContext('2d')!
@@ -111,39 +117,43 @@ export default function Blueprint() {
     move(to)
   }
 
-  const s = result?.score
   return (
-    <div className="blueprint">
-      <div className="sheet">
-        <canvas
-          ref={canvas} role="img" aria-label="A floor plan with changes since the last revision marked in green and red"
-          onPointerDown={(e) => { const [x, y] = spot(e), p = find(x, y); if (!p) return; e.currentTarget.setPointerCapture(e.pointerId); goal.current = null; const [a, b] = at.current[p.id]; drag.current = { p, dx: x - a, dy: y - b }; e.currentTarget.style.cursor = 'grabbing' }}
-          onPointerMove={(e) => {
-            const [x, y] = spot(e), d = drag.current
-            if (d) { at.current[d.p.id] = clampTo(d.p, x - d.dx, y - d.dy); return changed() }
-            const p = find(x, y)
-            if (over.current !== (p?.id ?? null)) { over.current = p?.id ?? null; e.currentTarget.style.cursor = p ? (p.slide ? (p.slide === 'x' ? 'ew-resize' : 'ns-resize') : 'grab') : ''; kick.current() }
-          }}
-          onPointerUp={(e) => { drag.current = null; e.currentTarget.style.cursor = ''; changed() }}
-          onPointerCancel={() => { drag.current = null }}
-          onPointerLeave={() => { over.current = null; kick.current() }}
-          onTouchStart={() => {}}
-        />
-        <p className="buttons">
-          <button onClick={shuffle}>Shuffle the revision</button>
-          <button onClick={() => move(original())}>Undo all changes</button>
-        </p>
-      </div>
-      <div className="report" aria-live="polite">
-        <p className="score"><b>{s?.score ?? 0}</b><span>{s?.level ?? 'No changes'}<br />{result?.count === 1 ? '1 region' : `${result?.count ?? 0} regions`} flagged</span></p>
-        <ul className="factors">
-          {(s?.factors ?? []).map(([n, v, max]) => <li key={n}><span>{n}</span><i><i style={{ width: `${(v / max) * 100}%` }} /></i><b>{v}/{max}</b></li>)}
-        </ul>
-        <ul className="alerts">
-          {result?.moved.map((m) => <li key={m.id}><b>#{m.trade}</b> {m.name} moved {m.by} ft</li>)}
-          {result && !result.moved.length && <li>Both revisions match. Nobody gets an alert.</li>}
-        </ul>
-      </div>
+    <div className="sheet">
+      <canvas
+        ref={canvas} role="img" aria-label="A floor plan with changes since the last revision marked in green and red"
+        onPointerDown={(e) => { const [x, y] = spot(e), p = find(x, y); if (!p) return; e.currentTarget.setPointerCapture(e.pointerId); goal.current = null; const [a, b] = at.current[p.id]; drag.current = { p, dx: x - a, dy: y - b }; e.currentTarget.style.cursor = 'grabbing' }}
+        onPointerMove={(e) => {
+          const [x, y] = spot(e), d = drag.current
+          if (d) { at.current[d.p.id] = clampTo(d.p, x - d.dx, y - d.dy); return changed() }
+          const p = find(x, y)
+          if (over.current !== (p?.id ?? null)) { over.current = p?.id ?? null; e.currentTarget.style.cursor = p ? (p.slide ? (p.slide === 'x' ? 'ew-resize' : 'ns-resize') : 'grab') : ''; kick.current() }
+        }}
+        onPointerUp={(e) => { drag.current = null; e.currentTarget.style.cursor = ''; changed() }}
+        onPointerCancel={() => { drag.current = null }}
+        onPointerLeave={() => { over.current = null; kick.current() }}
+        onTouchStart={() => {}}
+      />
+      <p className="buttons">
+        <button onClick={shuffle}>Shuffle the revision</button>
+        <button onClick={() => move(original())}>Undo all changes</button>
+      </p>
+    </div>
+  )
+}
+
+/** The risk score for whatever the drawing looks like right now. */
+export function Report() {
+  const result = useResult(), s = result?.score
+  return (
+    <div className="report" aria-live="polite">
+      <p className="score"><b>{s?.score ?? 0}</b><span>{s?.level ?? 'No changes'}<br />{result?.count === 1 ? '1 region' : `${result?.count ?? 0} regions`} flagged</span></p>
+      <ul className="factors">
+        {(s?.factors ?? []).map(([n, v, max]) => <li key={n}><span>{n}</span><i><i style={{ width: `${(v / max) * 100}%` }} /></i><b>{v}/{max}</b></li>)}
+      </ul>
+      <ul className="alerts">
+        {result?.moved.map((m) => <li key={m.id}><b>#{m.trade}</b> {m.name} moved {m.by} ft</li>)}
+        {result && !result.moved.length && <li>Both revisions match. Nobody gets an alert.</li>}
+      </ul>
     </div>
   )
 }

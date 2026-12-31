@@ -3,8 +3,6 @@ export type Project = {
   title: string
   line: string
   text: string
-  /** What the person can do with the demo. */
-  demo: string
   highlights: { title: string; text: string }[]
   links: { label: string; url: string }[]
   tools: string[]
@@ -15,8 +13,7 @@ export const projects: Project[] = [
     slug: 'alterect',
     title: 'Alterect',
     line: 'Git for construction drawings',
-    text: 'An automated change-detection platform that ends manual blueprint comparison. Engineers upload a PDF and instantly see every wall, pipe and outlet that moved between revisions.',
-    demo: 'Drag any wall, pipe, duct or outlet. The same detection steps and risk formula as Alterect, running in your browser.',
+    text: 'An automated change-detection platform that ends manual blueprint comparison. Engineers upload a PDF and instantly see every wall, pipe and outlet that moved between revisions. Each change gets a risk score and goes to the trade it affects, so crews catch conflicts before they turn into rework.',
     highlights: [
       { title: 'Computer vision diff', text: 'An OpenCV engine compares binary ink masks with morphological dilation, finding added, removed and modified content across multipage PDFs with zero false positives from anti-aliasing.' },
       { title: 'Risk scoring', text: 'Five factors (change extent, volume, trade impact, composition and concentration) become a 0 to 100 score with a breakdown and a recommendation.' },
@@ -35,8 +32,7 @@ export const projects: Project[] = [
     slug: 'stratus',
     title: 'Stratus',
     line: 'Autonomous robotic ITAD system',
-    text: 'Sorting triage that gives a 6-DOF robotic arm eyes and a brain. Stratus recognizes decommissioned hardware by sight, then picks, grades and places it into bins for IT asset disposition.',
-    demo: 'Drop hardware on the bench, or grab a piece and throw it. The arm finds it and sorts it.',
+    text: 'Sorting triage that gives a 6-DOF robotic arm eyes and a brain. Stratus recognizes decommissioned hardware by sight, then picks, grades and places it into bins for IT asset disposition. It runs on a Seeed Studio arm with vision and control code written in Python, and logs every grade to the cloud.',
     highlights: [
       { title: 'Object detection', text: 'YOLO-World recognizes 27 e-waste categories, including laptops, phones, batteries and cables, at any angle.' },
       { title: 'Torque gripping', text: 'A Damiao 4310 brushless motor in spring mode closes to a set torque instead of crushing objects at full travel.' },
