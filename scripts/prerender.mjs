@@ -86,7 +86,7 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 `)
 
 // The old site used /experience, /projects and so on. Keep those links working.
-for (const id of ['about', 'experience', 'projects', 'contact']) {
+for (const id of ['about', 'experience', 'projects', 'skills', 'contact']) {
   await mkdir(`dist/${id}`, { recursive: true })
   await writeFile(`dist/${id}/index.html`, `<!doctype html><html lang="en"><meta charset="utf-8"><title>${site.name}</title><link rel="canonical" href="${site.url}/"><meta http-equiv="refresh" content="0; url=/#${id === 'projects' ? projects[0].slug : id}"><a href="/#${id === 'projects' ? projects[0].slug : id}">Go to ${id}</a></html>\n`)
 }

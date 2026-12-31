@@ -17,7 +17,7 @@ Everything you would normally edit is in `src/data`. The page, search data, site
 | File | What it holds |
 | --- | --- |
 | `experience.ts` | Roles, newest first. Names and text can be any length. |
-| `projects.ts` | Alterect and Stratus: text, highlights and links. |
+| `projects.ts` | Alterect and Stratus: text, highlights and links. Each gets two stops: what it is, then how it works. |
 | `skills.ts` | Skills, grouped. Each one becomes a chip beside the road and a block in it. |
 | `site.ts` | Intro, about, links, page title and description. |
 
@@ -39,6 +39,8 @@ Panels and header: the variables at the top of `src/styles.css`. Each world's sk
 | `src/blueprint.ts` | Alterect's detection steps and risk formula, ported from its Python backend. |
 | `src/cell` | The small Stratus: arm, physics and sorting. |
 | `scripts/prerender.mjs` | Writes the finished HTML, structured data, sitemap and redirects after each build. |
+
+Layouts: computers and tablets on their side, anything taller than wide, phones held upright, and phones on their side. The first two media queries are repeated at the top of `drive.ts`, so change them together.
 
 The site is an ordinary page until the first 3D picture has been drawn. It stays one if the visitor has reduced motion turned on or can't run 3D.
 
