@@ -293,9 +293,10 @@ html:not(.drive) .line b { display: none; }
 
   .contact h2 { font-size: 2.75rem; }
   .contact h2 + p { margin-top: .8rem; font-size: 1.0625rem; }
-  .contact .ways { margin-top: 1rem; } .contact .ways a { width: 3.25rem; height: 3.25rem; } .contact .ways svg { width: 1.45rem; height: 1.45rem; }
+  .contact .ways { display: none; }
+  .contact > footer { flex-wrap: nowrap; align-items: center; gap: 1rem; font-size: clamp(.875rem, 3.8vw, 1rem); white-space: nowrap; }
   form { gap: .8rem .9rem; }
-  .contact textarea { height: 6.5rem; }
+  .contact textarea { height: clamp(4.25rem, 100svh - 37rem, 6.5rem); }
   .hud { left: max(.9rem, env(safe-area-inset-left)); right: max(.9rem, env(safe-area-inset-right)); bottom: max(.8rem, env(safe-area-inset-bottom)); }
   .next { flex: 1; min-width: 0; }
 }
@@ -359,7 +360,7 @@ html:not(.drive) .line b { display: none; }
   .report { margin-top: .5rem; padding: .6rem .9rem; font-size: .875rem; } .score b { font-size: 3.4rem; } .alerts { min-height: 0; }
   .build > ul { grid-template-columns: 1fr 1fr; gap: 0 1.5rem; margin-top: .6rem; } .build > ul > li { grid-column: auto !important; }
   .skills > div { gap: .7rem 1.5rem; margin-top: .5rem; } .skills section { padding-top: .45rem; } .skills h3 { font-size: 1.125rem; margin-bottom: .35rem; } .skills ul { gap: .25rem; } .skills li { padding: .12rem .45rem .18rem; font-size: .8125rem; }
-  .contact { gap: .8rem 1.75rem; } .contact h2 + p { margin-top: .5rem; font-size: .9688rem; line-height: 1.36; } .contact .ways { margin-top: .7rem; } .contact .ways a { width: 2.75rem; height: 2.75rem; } .contact .ways svg { width: 1.25rem; height: 1.25rem; } .contact > footer { padding-top: .5rem; font-size: .9375rem; }
+  .contact { gap: .8rem 1.75rem; } .contact h2 + p { margin-top: .5rem; font-size: .9688rem; line-height: 1.36; } .contact .ways { display: none; } .contact > footer { padding-top: .5rem; font-size: .9375rem; }
   form { gap: .5rem .8rem; } form :is(input, textarea) { margin-top: .15rem; padding: .4rem .6rem; font-size: 1rem; } form textarea { height: 4rem; } .send .button { padding: .5rem 1.3rem; font-size: 1rem; }
   .sent { min-height: 0; padding: .9rem 1rem; gap: .35rem; } .sent svg { width: 2.75rem; height: 2.75rem; padding: .6rem; } .sent p { margin-top: .2rem; font-size: 1.125rem; } .sent p span { display: block; text-wrap: balance; }
 .sent button { margin-top: 0; }
