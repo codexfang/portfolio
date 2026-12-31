@@ -49,13 +49,15 @@ export function openSorter(canvas: HTMLCanvasElement, on: {
   binAt: (i: number, x: number, y: number) => void
   sorted: (kind: Kind, bin: number) => void
 }) {
-  const phone = matchMedia('(max-width: 800px)').matches
+  // A squarish canvas puts the bins in front of the arm. A wide one puts them beside it.
+  const phone = canvas.offsetWidth / Math.max(1, canvas.offsetHeight) < 1.75
   const BIN = { w: 1.05, d: 1.05, h: 0.95 }
   const spots = phone ? [[-2.6, 2.7], [0, 2.7], [2.6, 2.7]] : [[0.9, 0.55], [3.5, 0.55], [6.1, 0.55]]
   const inside = (t: Thing) => spots.findIndex(([x, z]) => Math.abs(t.mesh.position.x - x) < BIN.w && Math.abs(t.mesh.position.z - z) < BIN.d && t.mesh.position.y < 3.2)
   const binOf = (t: Thing) => kinds.find((k) => k.kind === t.name)!.bin
   const done = new Set<Thing>(), leaving = new Map<Thing, number>()
   let wait = 0.2, queue: Kind[] = ['laptop', 'battery', 'cable', 'phone'], cell: Cell
+  const fitted = { w: 0, h: 0, d: 12, up: 0 }
 
   function drop(kind: Kind) {
     const { g, half } = make[kind]()
@@ -124,16 +126,35 @@ export function openSorter(canvas: HTMLCanvasElement, on: {
       on.sight({ name: s.name, x: x0 - 8, y: y0 - 8, w: x1 - x0 + 16, h: y1 - y0 + 16 })
     },
     frame(cam, w, h, pointer) {
-      const wide = phone ? 8.6 : 16.4, half = Math.tan((cam.fov * Math.PI) / 360)
+      if (phone) {
+        // Back away until the arm, the bins and the labels under them all fit, then centre them.
+        const see = [-3.75, 3.75].flatMap((x) => [[x, 0, 3.85], [x, 0.95, 3.85], [x, 0.95, 1.6]]).concat([[-1.5, 4.7, -2.6], [1.5, 4.7, -2.6]]), v = new THREE.Vector3(), label = 58 / h
+        if (fitted.w !== w || fitted.h !== h) {
+          cam.clearViewOffset(); cam.aspect = w / h; cam.updateProjectionMatrix()
+          for (fitted.d = 7; fitted.d < 40; fitted.d += 0.25) {
+            cam.position.set(0, Math.sin(0.72) * fitted.d + 1, Math.cos(0.72) * fitted.d + 0.6); cam.lookAt(0, 1, 0.3); cam.updateMatrixWorld()
+            let side = 0, lo = 9, hi = -9
+            for (const p of see) { v.set(p[0], p[1], p[2]).project(cam); side = Math.max(side, Math.abs(v.x)); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y) }
+            if (side < 0.95 && hi - lo + label < 1.94) { fitted.up = (hi + lo - label) / 2; break }
+          }
+          fitted.w = w; fitted.h = h
+        }
+        cam.position.set(pointer.x * 0.4, Math.sin(0.72) * fitted.d + 1, Math.cos(0.72) * fitted.d + 0.6); cam.lookAt(0, 1, 0.3)
+        cam.setViewOffset(w, h, 0, (-fitted.up * h) / 2, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+        spots.forEach(([x, z], i) => { v.set(x, 0, z + BIN.d).project(cam); on.binAt(i, ((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h) })
+        return
+      }
+      const wide = 16.4, half = Math.tan((cam.fov * Math.PI) / 360)
       const dist = Math.max(wide / 2 / (half * cam.aspect), 5.2 / half / 2)
-      const a = phone ? 0.86 : 0.42
+      const a = 0.42
       cam.position.set(pointer.x * 0.5, Math.sin(a) * dist + 1, Math.cos(a) * dist + 0.6)
       cam.lookAt(0, 1, 0.3)
-      cam.setViewOffset(w, h, 0, -h * (phone ? 0.12 : 0.16), w, h)
+      cam.setViewOffset(w, h, 0, -h * 0.16, w, h)
       cam.updateProjectionMatrix(); cam.updateMatrixWorld()
       const p = new THREE.Vector3()
       spots.forEach(([x, z], i) => { p.set(x, 0, z + BIN.d).project(cam); on.binAt(i, ((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h) })
     },
   })
+  cell.prime()
   return { drop: (k: Kind) => { cell.touched = true; drop(k) }, close: () => cell.close() }
 }
