@@ -8,9 +8,8 @@ export const site = {
   handle: 'jasonships',
   jobTitle: 'Software Engineer',
   email: 'hello@jasonships.com',
-  title: 'Jason Fang | Software Engineer & Founder, UC Berkeley',
-  description:
-    'Jason Fang is a software engineer and founder at UC Berkeley, and an incoming Amazon intern. He built Alterect, Stratus and Techside News. See his work.',
+  title: 'Jason Fang | Software Engineer',
+  description: 'A software engineer studying applied mathematics and computer science at UC Berkeley.',
   region: 'San Francisco Bay Area',
   linkedin: 'https://www.linkedin.com/in/jasonfangz/',
   github: 'https://github.com/codexfang',
