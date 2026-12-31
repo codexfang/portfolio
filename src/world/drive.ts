@@ -127,6 +127,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
 
   // ---- Stops
   const stops: Stop[] = ([...o.world.children] as HTMLElement[]).map((el) => ({ el, id: el.id, s: whereIs(el.id), side: SIDE[el.id] ?? 0, w: 0, h: 0, left: 0, top: 0, from: 0, to: 0, over: 0, fit: 1, lift: 0, cam: new THREE.Matrix4(), at: new THREE.Matrix4() }))
+  let runOn = 0 // how far the picture runs on below the page, behind an iPhone's browser bar
   let vw = 1, vh = 1, small = false, short = false, page = 0, length = 1
   const probe = new THREE.Object3D(), tmp = new THREE.Vector3(), aim = new THREE.Vector3(), M = new THREE.Matrix4(), P = new THREE.Matrix4(), V = new THREE.Matrix4()
   const baseFov = () => (small ? 60 : 50)
@@ -148,6 +149,8 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   function measure() {
     vw = Math.max(1, html.clientWidth); vh = Math.max(1, innerHeight)
     small = matchMedia(TALL).matches; short = matchMedia(SHORT).matches
+    const phone = CSS.supports('-webkit-touch-callout', 'none') && (small || short), tallest = small ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)
+    runOn = phone ? Math.round(clamp(tallest - vh, 0, 140)) : 0; html.style.setProperty('--under', `${runOn}px`)
     // Leave room for whatever the header and the buttons take up on this screen
     const dash = document.querySelector<HTMLElement>('.dash')!, hud = document.querySelector<HTMLElement>('.hud')!, gap = small || short ? 9 : 14
     const top = dash.offsetHeight + gap, foot = parseFloat(getComputedStyle(hud).bottom || '0'), withHud = Math.max(120, vh - top - hud.offsetHeight - foot - gap), F = vh / 2 / Math.tan((baseFov() * Math.PI) / 360), edge = parseFloat(getComputedStyle(dash).paddingLeft)
@@ -157,8 +160,8 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     stops.forEach((s, i) => {
       s.el.style.width = ''
       let w0 = s.el.offsetWidth, h0 = s.el.offsetHeight; const home = s.id === 'top'
-      // On phones the speed and next button slide away at every box, so the box gets that space
-      const room = (small || short) && !home ? Math.max(120, vh - top - Math.max(foot, gap + 4)) : withHud
+      // On phones the speed and next button slide away at every box, so the box gets that space, less a line for the back link
+      const room = (small || short) && !home ? Math.max(120, vh - top - (small ? 58 : 38)) : withHud
       // Computers: scale to fit, so nothing scrolls. Tablets: scale up to fill the width. Phones: full-size text, and long screens scroll.
       const size = (w: number, h: number) => small ? clamp(Math.min((room * (home ? 0.7 : 0.86)) / h, (vw - edge * 2) / w), 1, 1.5)
         : Math.max(short ? 0.84 : 0.6, Math.min(home || short ? 1 : 1.25, room / h, (home || short ? vw - edge * 2 : vw * 0.84) / w))
@@ -211,12 +214,13 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   // ---- Driving
   // The page itself never scrolls while driving. `page` is how far along you would have scrolled.
   const jump = (y: number) => { page = clamp(y, 0, length) }
-  /** Scrolling by hand. A long box holds at its top and bottom, so only a new swipe that starts there drives away. */
+  /** Scrolling by hand. A long box holds at its top and bottom. A finger never drives out of one: that's what its buttons and a tap are for. */
   let grab = 0, wheeled = 0
-  const slide = (d: number) => {
+  const slide = (d: number, finger = true) => {
     const p = locate(page), s = stops[p.i], began = locate(grab), same = began.i === p.i && began.reading
     let to = page + d
-    if (s.over && p.reading) {
+    if (s.over && p.reading && finger) to = clamp(to, s.from + 1, s.to - 1)
+    else if (s.over && p.reading) {
       if (d < 0 && !(same ? began.pan < 2 : grab < s.from)) to = Math.max(to, s.from + 1)
       if (d > 0 && !(same ? began.pan > s.over - 2 : grab > s.to)) to = Math.min(to, s.to - 1)
     }
@@ -224,7 +228,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   }
   let y = 0, m = 0, was = 0, v = 0, mph = 0, rush = 0, focus = 1, time = 0, last = 0, frame = 0, dead = false, active = 0
   let lane = 0, laneV = 0, steer = 0, roll = 0, dive = 0, quiet = 0, seen = 0, way = 1, held = false, called = false, gas = 0, hold = 0, cruise = 0
-  let swipe: { x: number; y: number; id: number; on: boolean; at: number; tap: boolean; held: number } | null = null, fling = 0, press = 0
+  let swipe: { x: number; y: number; id: number; on: boolean; at: number; tap: boolean; held: number; rest: number } | null = null, fling = 0, press = 0
   let auto: { from: number; to: number; stop: Stop; t: number; d: number; y: number; rolling: number } | null = null
   const keys = new Set<string>(), mouse = { x: 0, y: 0, tx: 0, ty: 0 }
   const pos = new THREE.Vector3(), eye = new THREE.Vector3(), turn = new THREE.Quaternion(), clean = new THREE.Object3D(), carAt = new THREE.Vector3()
@@ -335,6 +339,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     camera.fov = baseFov() + rush * 17; camera.aspect = vw / vh
     if (Math.abs(pull * lift) > 0.001) camera.setViewOffset(vw, vh, 0, pull * lift * vh, vw, vh); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix() }
     clean.position.copy(eye); clean.quaternion.copy(turn); clean.updateMatrix(); V.copy(clean.matrix).invert(); P.multiplyMatrices(camera.projectionMatrix, V)
+    if (runOn) { const off = pull * lift * vh; camera.setViewOffset(vw, vh, 0, off, vw, vh + runOn) } // boxes are placed by the page, the picture runs on below it
     // The view follows the mouse a little. Screens don't, so they stay easy to read.
     camera.position.copy(eye); camera.quaternion.copy(turn); camera.rotateY(-mouse.x * (0.1 - focus * 0.065)); camera.rotateX(-mouse.y * (0.05 - focus * 0.025)); if (!at.reading && rush > 0.1) camera.position.y += Math.sin(time * 37) * 0.018 * rush
     camera.updateMatrixWorld()
@@ -356,12 +361,24 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     bloom.strength = world.bloom + rush * 0.25
     composer.render(dt)
     screens(at)
+    if (at.reading && !auto && !gas && focus > 0.97 && blended !== at.i) { blended = at.i; blend() }
     o.onStatus({ s: m, index: active, mph, busy: (small || short) && at.reading && at.i > 0, parked: at.reading && !auto && !gas && Math.abs(v) < 1, world: cur })
     // Slow computer? Draw with less detail, sooner the slower it is. Too slow even then: show the plain page.
     if (!locked && 'built' in html.dataset && last) {
       spent += ms; frames++
       if (frames === 40 || spent > 2600) { const each = spent / frames; spent = frames = 0; if (each > 21) { if (tier < 3) { tier = Math.min(3, tier + (each > 90 ? 2 : 1)); resize() } else if (each > 260) throw new Error('Too slow for 3D here') } }
     }
+  }
+
+  /** Colours the browser's own bars like the picture: the page behind them takes the road's colour, the theme the sky's. */
+  let blended = -1
+  const shade = (row: number, k: number) => {
+    const gl = renderer.getContext(), W = gl.drawingBufferWidth, px = new Uint8Array(4 * W); gl.readPixels(0, row, W, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    return `rgb(${[0, 1, 2].map((c) => { let t = 0; for (let n = c; n < px.length; n += 4) t += px[n]; return Math.round((t / W) * k) }).join(' ')})`
+  }
+  function blend() {
+    document.body.style.backgroundColor = html.style.backgroundColor = shade(2, 1)
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', shade(renderer.getContext().drawingBufferHeight - 3, 0.55))
   }
 
   const E = new THREE.Matrix4(), S = new THREE.Matrix4()
@@ -404,20 +421,22 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     if (s.over && (d > 0 ? p.pan < s.over - 4 : p.pan > 4) && p.reading) jump(clamp(to, s.from + 1, s.to - 1)); else begin(stops[clamp(p.i + (d > 0 ? 1 : p.reading ? -1 : 0), 0, stops.length - 1)])
   }
   const typing = (e: Event) => dialog() || (e.target as HTMLElement).closest?.('input, textarea, select')
+  const typingNow = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '')
   const KEY: Record<string, string> = { ArrowUp: 'go', w: 'go', W: 'go', ArrowDown: 'back', s: 'back', S: 'back', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' }
   const scrolls = (t: EventTarget | null) => { const a = (t as HTMLElement).closest?.('textarea'); return !!a && a.scrollHeight > a.clientHeight + 2 }
-  listen(window, 'wheel', (e: WheelEvent) => { if (e.ctrlKey || dialog() || scrolls(e.target)) return; e.preventDefault(); free(); const now = performance.now(); if (now - wheeled > 260) grab = page; wheeled = now; slide(e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? vh : 1)) }, { passive: false })
+  listen(window, 'wheel', (e: WheelEvent) => { if (e.ctrlKey || dialog() || scrolls(e.target)) return; e.preventDefault(); free(); const now = performance.now(); if (now - wheeled > 260) grab = page; wheeled = now; slide(e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? vh : 1), false) }, { passive: false })
   // On a touch screen the whole screen is the pedal: tap for the next stop, hold to keep going, swipe to move by hand.
   const busyWith = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('a, button, input, textarea, label, .bench, .sheet, .dash, .hud')
   // Rows that lead to another stop still work as links on a tap, but holding one drives like anywhere else.
-  const row = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('.stop a[href^="/"]')
+  const row = (t: EventTarget | null) => !!(t as HTMLElement).closest?.('.stop a[href^="/"]:not(.back)')
   const lift = () => { clearTimeout(press); keys.delete('go') }
   listen(window, 'touchstart', (e: TouchEvent) => {
     lift()
     if (dialog() || (e.target as HTMLElement).closest?.('.hud') || scrolls(e.target) || e.touches.length > 1) { swipe = null; return }
     const t = e.touches[0], coasting = Math.abs(fling) > 8, still = !busyWith(e.target); free(); held = true; grab = page
-    swipe = { x: t.clientX, y: t.clientY, id: t.identifier, on: false, at: performance.now(), tap: still && !coasting, held: 0 }
-    if (still || row(e.target)) press = window.setTimeout(() => { if (swipe && !swipe.on) { swipe.tap = false; swipe.held = performance.now(); keys.add('go') } }, 230)
+    const p = locate(page), long = p.reading && stops[p.i].over > 0 // resting a finger on a long box is reading, not driving
+    swipe = { x: t.clientX, y: t.clientY, id: t.identifier, on: false, at: performance.now(), tap: still && !coasting, held: 0, rest: long && !(e.target as HTMLElement).closest?.('input, textarea, label, button, .onward, .back') ? e.timeStamp : 0 }
+    if (!long && (still || row(e.target))) press = window.setTimeout(() => { if (swipe && !swipe.on) { swipe.tap = false; swipe.held = performance.now(); keys.add('go') } }, 230)
   }, { passive: true })
   listen(window, 'touchmove', (e: TouchEvent) => {
     if (!swipe || e.touches.length > 1) return
@@ -437,8 +456,8 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
     slide(-dy * 1.25); swipe.x = t.clientX; swipe.y = t.clientY; swipe.at = now
   }, { passive: false })
   const drop = (e: TouchEvent) => {
-    const drove = keys.has('go'), tapped = e.type === 'touchend' && swipe?.tap && !drove; lift()
-    if (drove && e.cancelable) e.preventDefault() // letting go of the pedal is not a click
+    const rested = !!swipe?.rest && e.timeStamp - swipe.rest > 400, drove = keys.has('go'), tapped = e.type === 'touchend' && swipe?.tap && !drove && !rested; lift()
+    if ((drove || rested) && e.cancelable) e.preventDefault() // letting go of the pedal is not a click
     if (swipe && performance.now() - swipe.at > 90) fling = 0
     fling = clamp(fling, -2600, 2600); swipe = null; held = false; quiet = 0
     if (tapped) onward(1)
@@ -448,13 +467,16 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
   listen(window, 'keydown', (e: KeyboardEvent) => {
     if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return
     const k = KEY[e.key]
-    if (k) { e.preventDefault(); if (!e.repeat) { if (k === 'go' || k === 'back') free(); keys.add(k); html.dataset.drove = '' } } else if (e.key === 'Home') begin(stops[0]); else if (e.key === 'End') begin(stops[stops.length - 1])
+    if (k) { e.preventDefault(); if (!e.repeat) { if (k === 'go' || k === 'back') free(); keys.add(k) } } else if (e.key === 'Home') begin(stops[0]); else if (e.key === 'End') begin(stops[stops.length - 1])
     else if (e.key === 'PageDown' || e.key === 'PageUp' || (e.key === ' ' && !(e.target as HTMLElement).closest('a, button'))) {
       e.preventDefault(); free(); onward(e.key === 'PageUp' || e.shiftKey ? -1 : 1)
     }
   })
   listen(window, 'keyup', (e: KeyboardEvent) => { const k = KEY[e.key]; if (k) { keys.delete(k); quiet = 0 } })
   listen(window, 'blur', () => keys.clear())
+  // The page itself stays put. Links to a section can nudge it, and an iPhone moves it up for its keyboard: put it back.
+  const settle = () => { if (!dead && !typingNow() && (scrollX || scrollY)) scrollTo(0, 0) }
+  listen(window, 'scroll', settle); listen(window, 'focusout', () => { setTimeout(settle, 60) })
   listen(window, 'pointermove', (e: PointerEvent) => { if (e.pointerType === 'mouse') { mouse.tx = (e.clientX / vw) * 2 - 1; mouse.ty = (e.clientY / vh) * 2 - 1 } }, { passive: true })
   // Tabbing to something on a screen up ahead drives there first
   listen(o.world, 'focusin', (e: FocusEvent) => {
@@ -474,7 +496,7 @@ export async function startDrive(o: { canvas: HTMLCanvasElement; world: HTMLElem
 
   function close() {
     if (dead) return; dead = true; cancelAnimationFrame(frame); fit.disconnect(); on.forEach(([t, n, f, x]) => t.removeEventListener(n, f, x))
-    stops.forEach((s) => { s.el.removeAttribute('style'); s.el.removeAttribute('data-on') }); html.classList.remove('drive'); stops[active]?.el.scrollIntoView(); renderer.dispose(); composer.dispose()
+    stops.forEach((s) => { s.el.removeAttribute('style'); s.el.removeAttribute('data-on') }); html.classList.remove('drive'); document.body.style.backgroundColor = html.style.backgroundColor = ''; stops[active]?.el.scrollIntoView(); renderer.dispose(); composer.dispose()
   }
   const fail = (e?: unknown) => { if (dead) return; if (e) console.error(e); close(); o.onFail() }
   listen(o.canvas, 'webglcontextlost', () => fail('The graphics context was lost'))

@@ -39,6 +39,12 @@ function address(stop: Stop, quiet = false) {
   try { history[quiet ? 'replaceState' : 'pushState'](null, '', to(stop.id) + location.search) } catch { /* too many changes at once, or an embedded page */ }
 }
 
+/** Phones only: under every box, the way back to the one before. */
+function Back({ from }: { from: string }) {
+  const last = stops[stops.findIndex((s) => s.id === from) - 1]
+  return <a className="back" href={to(last.id)} aria-label={`Back to ${last.name}`}><i /><i /><i />Back</a>
+}
+
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null), world = useRef<HTMLElement>(null)
   const line = useRef<HTMLDivElement>(null), speed = useRef<HTMLElement>(null), hud = useRef<HTMLDivElement>(null), mark = useRef<HTMLAnchorElement>(null), tip = useRef<HTMLParagraphElement>(null), drive = useRef<Drive>(null)
@@ -97,7 +103,7 @@ export default function App() {
       <a className="skip" href={to('about')}>Skip to content</a>
       <canvas className="road" ref={canvas} aria-hidden="true" />
       <header className="dash">
-        <a className="mark" ref={mark} href={to('top')} aria-label="Jason Fang, back to the start"><i aria-hidden="true" /><b aria-hidden="true">JF</b></a>
+        <a className="mark" ref={mark} href={to('top')} aria-label="JF, back to the start"><i aria-hidden="true" /><b aria-hidden="true">JF</b></a>
         <nav aria-label="Route">
           <div className="line" ref={line} aria-hidden="true"><i /><b /></div>
           <ol>{route.map((r, i) => <li key={r.id}><a href={to(r.id)} aria-current={i === here ? 'location' : undefined} data-past={i < here || undefined}>{r.name}</a></li>)}</ol>
@@ -107,7 +113,7 @@ export default function App() {
 
         <main className="world" ref={world}>
           <section className="stop home" id="top">
-            <img className="shot" src="/jason-fang-960.webp" srcSet="/jason-fang-480.webp 480w, /jason-fang-960.webp 960w" sizes="(max-width: 800px) 50vw, 38vw" width="960" height="1006" alt="Jason Fang" {...{ fetchpriority: 'high' }} />
+            <img className="shot" src="/jason-fang-960.webp" srcSet="/jason-fang-480.webp 480w, /jason-fang-960.webp 960w" sizes="(max-width: 800px) 50vw, 38vw" width="960" height="1006" alt="Jason Fang, software engineer and founder at UC Berkeley" {...{ fetchpriority: 'high' }} />
             <div>
               <h1>{site.name}</h1>
               <p>{site.intro}</p>
@@ -120,12 +126,14 @@ export default function App() {
             <h2>About</h2>
             <p>{site.about}</p>
             <dl>{site.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
+            <Back from="about" />
           </section>
 
           <section className="stop sign exits" id="experience">
             <Onward from="experience" />
             <h2>Experience</h2>
             <ol>{roles.map((r) => <li key={r.slug}><a href={to(r.slug)}><b>{r.short ?? r.company}</b><span>{r.role}</span><i>{datesOf(r)}</i></a></li>)}</ol>
+            <Back from="experience" />
           </section>
           {roles.map((r) => (
             <article className={`stop sign role${(r.short ?? r.company).length > 24 ? ' long' : ''}`} id={r.slug} key={r.slug}>
@@ -135,6 +143,7 @@ export default function App() {
               <p className="when"><span>{r.type}</span><span>{datesOf(r)}</span></p>
               <p>{r.text}</p>
               {r.links && <p className="row">{r.links.map((l) => <a key={l.url} href={l.url}>{l.label}</a>)}</p>}
+              <Back from={r.slug} />
             </article>
           ))}
           {projects.map((p) => {
@@ -150,12 +159,14 @@ export default function App() {
                     <p className="row">{p.links.map((l) => <a key={l.url} href={l.url}>{l.label}</a>)}</p>
                   </div>
                   <div className="demo"><Demo /></div>
+                  <Back from={p.slug} />
                 </article>
                 <section className="stop sign build" id={`${p.slug}-build`}>
                   <Onward from={`${p.slug}-build`} />
                   <h2>How {p.title} works</h2>
                   {p.slug === 'alterect' && <Report />}
                   <ul>{p.highlights.map((h) => <Highlight key={h.title} {...h} />)}</ul>
+                  <Back from={`${p.slug}-build`} />
                 </section>
               </Fragment>
             )
@@ -165,14 +176,14 @@ export default function App() {
             <Onward from="skills" />
             <h2>Skills</h2>
             <div>{skills.map((g) => <section key={g.group}><h3>{g.group}</h3><ul>{g.items.map((x) => <li key={x}>{x}</li>)}</ul></section>)}</div>
+            <Back from="skills" />
           </section>
 
-          <Contact />
+          <Contact back={<Back from="contact" />} />
         </main>
 
       <p className="tip" ref={tip}><b>Tap to drive.</b> Hold to keep going.</p>
       <div className="hud" ref={hud}>
-        <p className="keys" aria-hidden="true"><kbd data-dir="up" /> drive <kbd data-dir="left" /><kbd data-dir="right" /> steer</p>
         <p className="mph" aria-hidden="true"><b ref={speed}>0</b> mph</p>
         {ahead && <button className="next" onClick={() => drive.current?.next()}><span>Next stop:</span><b>{ahead.name}</b></button>}
       </div>

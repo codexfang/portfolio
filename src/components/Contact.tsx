@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Check, Github, Linkedin, Mail, X } from 'lucide-react'
 import { site } from '../data/site'
 import { to } from '../data/stops'
@@ -32,7 +32,7 @@ function Form({ rows }: { rows: number }) {
   if (state === 'sent') return (
     <div className="sent" ref={thanks} tabIndex={-1} role="status">
       <Check aria-hidden="true" strokeWidth={3} />
-      <p><span>Please give up to 48 hours for a response.</span> <span>Thank you for your message.</span></p>
+      <p><span>Your message has been received.</span> <span>Please give up to 48 hours for a response.</span> <span>Thanks for checking out my portfolio.</span></p>
       <button type="button" onClick={() => setState('idle')}>Send another message</button>
     </div>
   )
@@ -53,7 +53,7 @@ function Form({ rows }: { rows: number }) {
 }
 
 /** The last stop on the road. */
-export default function Contact() {
+export default function Contact({ back }: { back: ReactNode }) {
   return (
     <section className="stop sign contact" id="contact">
       <div>
@@ -63,6 +63,7 @@ export default function Contact() {
       </div>
       <Form rows={6} />
       <footer><p>© 2026 {site.name}</p><a href={to('top')}>Drive back to the start</a></footer>
+      {back}
     </section>
   )
 }

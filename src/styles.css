@@ -31,7 +31,7 @@ h1, h2 { font-weight: 700; line-height: .84; letter-spacing: -.045em; }
 .button.line-only:hover { background: #fff; color: var(--on-hot); }
 .button:disabled { opacity: .6; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; font-weight: 600; }
-.skip { position: fixed; z-index: 990; top: 0; left: 0; padding: 1rem; background: #fff; color: #000; translate: 0 -110%; }
+.skip { position: absolute; z-index: 990; top: 0; left: 0; padding: 1rem; background: #fff; color: #000; translate: 0 -110%; }
 .skip:focus { translate: 0 0; }
 
 /* Street and dashboard */
@@ -56,8 +56,8 @@ h1, h2 { font-weight: 700; line-height: .84; letter-spacing: -.045em; }
 .line b { position: absolute; z-index: 2; left: calc(var(--done) * 100%); top: 50%; width: 36px; height: 20px; translate: -50% -50%; border-radius: 7px; background: #fff; box-shadow: 0 0 0 4px var(--bg), 14px 0 26px 2px rgb(61 245 139 / .75); }
 .line b::after { content: ''; position: absolute; inset: 4px 7px 4px 16px; border-radius: 3px; background: var(--bg); }
 .hud { position: fixed; z-index: 900; right: clamp(1rem, 2.6vw, 2.5rem); bottom: 1.1rem; display: none; align-items: stretch; font-weight: 600; }
-.drive .hud { display: flex; transition: translate .35s, visibility .35s; }
-.hud[data-away] { translate: 0 6rem; visibility: hidden; }
+.drive .hud { display: flex; transition: translate .35s, opacity .3s, visibility .35s; }
+.hud[data-away] { translate: 0 .7rem; opacity: 0; visibility: hidden; }
 .tip { display: none; position: fixed; z-index: 890; top: 5.4rem; left: 50%; width: max-content; max-width: calc(100vw - 2rem); padding: .55rem 1.1rem .6rem; border-radius: 99px; background: rgb(12 13 21 / .92); box-shadow: inset 0 0 0 2px var(--hot); font-weight: 400; pointer-events: none; transform: translateX(-50%); transition: opacity .3s, transform .3s, visibility .3s; animation: nudge 1.9s ease-in-out infinite alternate; }
 .tip b { color: var(--hot); font-weight: 700; }
 .tip[data-away] { opacity: 0; visibility: hidden; transform: translate(-50%, -1.5rem); }
@@ -70,18 +70,18 @@ h1, h2 { font-weight: 700; line-height: .84; letter-spacing: -.045em; }
 .next { padding: .7rem 1.1rem; display: flex; align-items: center; gap: .3em; text-align: left; background: var(--hot); color: var(--on-hot); }
 .next:hover { background: #fff; }
 .next b { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-kbd { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 4px; background: #2a2d42; box-shadow: 0 2px 0 #4b5070; }
-kbd::before { content: ''; border: solid transparent; border-width: 0 6px 9px; border-bottom-color: #fff; }
-kbd[data-dir=left] { rotate: -90deg; box-shadow: -2px 0 0 #4b5070; } kbd[data-dir=right] { rotate: 90deg; box-shadow: 2px 0 0 #4b5070; }
-kbd + kbd { margin-left: -.1rem; }
-[data-drove] .keys { display: none; }
 
 /* Signs. Without the drive (no script, or reduced motion) they're a normal page. */
 .world { position: relative; z-index: 1; padding: 6rem clamp(1rem, 4vw, 4rem) 4rem; display: grid; gap: 5rem; justify-items: center; }
 .stop { width: min(100%, 72rem); scroll-margin-top: 6rem; }
 .sign { padding: clamp(1.5rem, 3.4vw, 3.25rem); background: rgb(12 13 21 / .985); border-radius: 6px; box-shadow: inset 0 0 0 2px rgb(61 245 139 / .5); }
-html.drive, .drive body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: pinch-zoom; }
-.drive .world { position: fixed; inset: 0; padding: 0; display: block; overflow: clip; pointer-events: none; }
+html.drive, .drive body { height: 100%; overscroll-behavior: none; touch-action: pinch-zoom; }
+html.drive { overflow: hidden; }
+.drive body { overflow: visible; }
+/* The page never scrolls while driving, so nothing has to be fixed. Safari paints its bars with the colour of anything that is. */
+.drive :is(.road, .dash, .hud, .tip) { position: absolute; }
+.drive .road { height: calc(100% + var(--under, 0px)); }
+.drive .world { position: absolute; inset: 0; padding: 0; display: block; overflow: clip; pointer-events: none; }
 .drive .stop, .drive .sign { position: absolute; top: 0; left: 0; width: 62vw; transform-origin: 0 0; opacity: 0; will-change: transform; }
 .drive .stop[data-on] { will-change: auto; }
 .drive .home { width: calc(100vw - 2 * clamp(1.25rem, 3.4vw, 3.5rem)); }
@@ -206,7 +206,7 @@ form .trap { position: absolute; left: -300vw; width: 1px; }
 .send p:empty { display: none; }
 .sent { display: grid; justify-items: center; align-content: center; gap: .7rem; min-height: 19rem; padding: 2rem 1.25rem; border-radius: 6px; background: var(--bg); text-align: center; outline: 0; animation: arrive .4s cubic-bezier(.2, .9, .3, 1); }
 .sent svg { width: 4.25rem; height: 4.25rem; padding: 1rem; border-radius: 50%; background: var(--hot); color: var(--on-hot); }
-.sent p { max-width: 22rem; margin-top: .7rem; font-size: 1.4375rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; text-wrap: balance; }
+.sent p { margin-top: .7rem; font-size: 1.1875rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; text-wrap: balance; }
 .sent p span { display: block; text-wrap: balance; }
 .sent button { margin-top: .6rem; padding: .4rem; border: 0; background: none; color: var(--quiet); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
 .sent button:hover { color: var(--hot); }
@@ -223,7 +223,7 @@ form .trap { position: absolute; left: -300vw; width: 1px; }
 .connect .ways a { width: 3.25rem; height: 3.25rem; } .connect .ways svg { width: 1.45rem; height: 1.45rem; }
 
 html:not(.drive) .line b { display: none; }
-@media (max-width: 1180px) { .hud .keys, .next span { display: none; } .next b::before { content: 'Next: '; } }
+@media (max-width: 1180px) { .next span { display: none; } .next b::before { content: 'Next: '; } }
 @media (max-width: 1240px) { .dash nav { margin-inline: 1rem 1.75rem; } }
 @media (max-width: 860px) { .dash li a { font-size: .8438rem; } }
 
@@ -234,20 +234,26 @@ html:not(.drive) .line b { display: none; }
 .drive .dash li a[data-past]::after, .drive .dash li a[aria-current]::after { border-color: var(--hot); background: var(--hot); }
 .drive .line { background: rgb(255 255 255 / .55); box-shadow: 0 0 .6rem rgb(6 6 10 / .55); }
 /* Boxes taller than the screen stop just under it instead of scrolling behind the menu */
-.drive .stop[data-long] { clip-path: inset(calc(var(--pan, 0px) - 7px) -1rem -1rem); }
+.drive .stop[data-long] { clip-path: inset(calc(var(--pan, 0px) - 7px) -1rem -4rem); }
 
 /* The button that drives on to the next box, on phones and tablets */
-.onward { display: none; }
+.onward, .back { display: none; }
 @media (max-width: 800px) and (max-aspect-ratio: 13/10), (max-aspect-ratio: 1/1), (max-height: 520px) and (min-aspect-ratio: 13/10) {
   .drive .onward { position: relative; z-index: 3; float: right; display: flex; align-items: center; gap: .1rem; min-height: 2.75rem; margin: -.55rem -.5rem -.6rem .5rem; padding: 0 .45rem 0 .75rem; border-radius: 4px; background: var(--hot); color: var(--on-hot); font-size: 1.0625rem; font-weight: 700; text-decoration: none; }
   .onward svg { width: 1.2rem; height: 1.2rem; }
   .onward:active { background: #fff; }
+  /* Under the box, no button around it: road chevrons that light up one after another, pointing the way back */
+  .drive .back { position: absolute; top: calc(100% + .45rem); right: -.1rem; display: flex; align-items: center; padding: .5rem .2rem .5rem .9rem; color: #fff; font-size: 1.1875rem; font-weight: 700; line-height: 1.4; letter-spacing: .01em; text-decoration: none; transform: skewX(-9deg); text-shadow: 0 0 .25rem rgb(6 6 10 / .95), 0 0 .8rem rgb(6 6 10 / .85), 0 1px 2px rgb(6 6 10 / .9); }
+  .back i { width: .62rem; height: 1rem; margin-right: .06rem; background: var(--hot); clip-path: polygon(62% 0, 100% 0, 38% 50%, 100% 100%, 62% 100%, 0 50%); opacity: .25; animation: chevron 1.5s infinite; }
+  .back i:nth-child(2) { animation-delay: -.2s; } .back i:nth-child(1) { animation-delay: 0s; } .back i:nth-child(3) { margin-right: .5rem; animation-delay: -.4s; }
+  .back:active { color: var(--hot); }
   .alerts li { text-wrap: pretty; }
 }
 
+@keyframes chevron { 0%, 60%, 100% { opacity: .25; } 20% { opacity: 1; } }
+
 /* On touch screens you tap and hold the screen itself */
 @media (hover: none), (pointer: coarse) {
-  .hud .keys { display: none; }
   .drive .tip { display: block; }
   .drive body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   .drive :is(input, textarea) { user-select: text; -webkit-user-select: text; }
@@ -368,6 +374,7 @@ html:not(.drive) .line b { display: none; }
   .drive .sign { width: 80vw; }
   .drive .role { width: 58vw; }
   .drive .onward { min-height: 2.35rem; margin-top: -.45rem; font-size: 1rem; }
+  .drive .back { top: calc(100% + .1rem); padding-block: .3rem; font-size: 1.0625rem; }
   .sign { padding: .95rem 1.2rem 1rem; }
   .sign::before { inset: -4px; background-size: 22px 3px, 3px 22px, 22px 3px, 3px 22px, 22px 3px, 3px 22px, 22px 3px, 3px 22px; }
   .sign h2, .build h2, .contact h2 { font-size: 1.9rem; }
