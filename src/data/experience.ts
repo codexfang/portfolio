@@ -5,7 +5,7 @@
 export type Role = {
   slug: string
   company: string
-  /** Short name or acronym, shown beside the full one and read by search engines. */
+  /** Shown on screen instead of the full name. Search engines read both. */
   short?: string
   role: string
   /** YYYY-MM. Leave `end` out for a current role. */
@@ -24,7 +24,7 @@ export const roles: Role[] = [
     slug: 'amazon',
     company: 'Amazon',
     role: 'Software Development Engineer',
-    start: '2027-06', end: '2027-08', dates: 'Incoming, summer 2027', upcoming: true,
+    start: '2027-06', end: '2027-08', dates: 'Incoming Summer 2027', upcoming: true,
     type: 'Internship',
     text: 'I will be designing and building scalable backend services and distributed systems that power Amazon’s global e-commerce platform, working alongside senior engineers on software that serves millions of customers worldwide.',
   },
@@ -33,15 +33,14 @@ export const roles: Role[] = [
     company: 'Techside News',
     role: 'Founder, Editor-in-Chief',
     start: '2026-12', type: 'Part-time',
-    text: 'I lead editorial coverage of tech, startups and financial markets. I built Techside Watch to track cyberattacks on U.S. public infrastructure, and Techside Guard to help families spot phishing attempts and online impersonation scams.',
+    text: 'I lead editorial coverage of tech, startups and financial markets. I built four interactive trackers: Techside Atlas for data centers, Breakout for startups and funding rounds, Docket for lawsuits and legislation, and Watch for cyberattacks on U.S. public infrastructure.',
     links: [
       { label: 'Read Techside News', url: 'https://www.techsidedaily.com/' },
-      { label: 'Open Techside Watch', url: 'https://www.techsidedaily.com/watch/' },
     ],
   },
   {
     slug: 'mlt-career-prep',
-    company: 'MLT Career Prep',
+    company: 'MLT',
     role: 'Software Engineering Fellow',
     start: '2026-10', type: 'Apprenticeship',
     text: 'I sharpen my analytical, communication and leadership skills through case studies and simulations that prepare me for engineering roles. The fellowship is selective, connects me with Fortune 500 partners, and runs from interview prep through to the job itself.',
@@ -73,7 +72,7 @@ export const roles: Role[] = [
     short: 'TNERF',
     role: 'Founder, Executive Director',
     start: '2024-08', end: '2026-05', type: 'Part-time',
-    text: 'I founded TNERF and led 120+ volunteers in restoring Bay Area parks and trails. I built Green Metrics Scope with Python and SQL to track 3,000+ volunteer hours and map changes in vegetation.',
+    text: 'I founded True Nature Environmental Restoration Foundation (TNERF) and led 120+ volunteers in restoring Bay Area parks and trails. I built Green Metrics Scope with Python and SQL to track 3,000+ volunteer hours and map changes in vegetation.',
   },
   {
     slug: 'pilotcity',
@@ -103,6 +102,6 @@ const month = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(
 
 export function datesOf(r: Role) {
   if (r.dates) return r.dates
-  if (!r.end) return `${month(r.start)} to now`
+  if (!r.end) return `${month(r.start)} to Present`
   return r.end === r.start ? month(r.start) : `${month(r.start)} to ${month(r.end)}`
 }
