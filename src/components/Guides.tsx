@@ -28,12 +28,25 @@ function Entry({ g, Title }: { g: Guide; Title: 'h1' | 'h2' }) {
       <div>
         <Title>{g.title}</Title>
         <p>{g.text}</p>
-        {g.closed ? <p className="closed">This one has closed.</p> : <a className="button" href={g.link.url} {...out}>{g.link.label}</a>}
+        {g.closed ? <p className="closed">This one has closed.</p> : <a className="button" href={g.link.url} {...(g.link.download ? { download: true } : out)}>{g.link.label}</a>}
       </div>
-      <dl>{g.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
-      {g.sections.map((s) => <section key={s.title}><h3>{s.title}</h3><ul>{s.points.map((t) => <li key={t}>{t}</li>)}</ul></section>)}
+      <dl>
+        {g.facts.map((f) => (
+          <div key={f.label}>
+            <dt>{f.url ? <a href={f.url} {...out}>{f.label}</a> : f.label}</dt>
+            <dd>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {g.sections.map((s) => (
+        <section key={s.title}>
+          <h3>{s.title}</h3>
+          <ul>{s.points.map((t) => <li key={t}>{t}</li>)}</ul>
+          {s.prompt && <p className="guide-prompt">{s.prompt}</p>}
+        </section>
+      ))}
       {g.video && <Video title={g.title} video={g.video} />}
-      <p className="checked">Last checked {g.checked}. Details can change, so read the official page too.</p>
+      <p className="checked">Last checked {g.checked}.{!g.link.download && ' Details can change, so read the official page too.'}</p>
     </article>
   )
 }
@@ -55,7 +68,7 @@ export default function Guides({ id }: { id?: string }) {
         {others.length > 0 && <nav aria-labelledby="more"><h2 id="more">More guides</h2><ul>{others.map((g) => <li key={g.id}><a href={`/guides/${g.id}`}>{g.title}{g.closed && <span>Closed</span>}</a></li>)}</ul></nav>}
       </main>
       <footer>
-        <p>© 2026 {site.name}</p>
+        <p>© {new Date().getUTCFullYear()} {site.name}</p>
         <ul><li><a href={site.instagram} rel="me">Instagram</a></li><li><a href={site.tiktok} rel="me">TikTok</a></li><li><a href={site.youtube} rel="me">YouTube</a></li><li><a href={site.facebook} rel="me">Facebook</a></li></ul>
       </footer>
     </>

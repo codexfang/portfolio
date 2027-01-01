@@ -134,7 +134,21 @@ const guidePage = (path, title, about, body) => put(path, `<!doctype html>
 </html>
 `)
 await guidePage('guides', guidesPage.title, guidesPage.text, renderGuides())
-for (const g of guides) await guidePage(`guides/${g.id}`, g.title, g.text, renderGuides(g.id))
+for (const g of guides) {
+  await guidePage(`guides/${g.id}`, g.title, g.text, renderGuides(g.id))
+  // Keep the offline copy in sync with the prompts readers see on the page.
+  if (g.link.download) {
+    const kit = [
+      g.title, `${site.name} | ${site.url}/guides/${g.id}`, '',
+      ...g.facts.map(f => `${f.label} (${f.value}) ${f.url ?? ''}`), '',
+      'MY TEAM BRIEF', 'User: ___', 'Problem: ___', 'Constraints: ___', 'Pass/fail test: ___',
+      'Decisions: ___', 'Open questions: ___', 'Next task: ___', '',
+      ...g.sections.flatMap(s => [s.title, ...s.points.map(line => '- ' + line), '',
+        ...(s.prompt ? ['COPY INTO YOUR NOTE OR CHAT', s.prompt, ''] : [])]),
+    ]
+    await writeFile(`dist${g.link.url}`, kit.join('\n'))
+  }
+}
 
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`)
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
@@ -155,6 +169,7 @@ ${['guides', ...guides.map((g) => `guides/${g.id}`)].map((path) => `  <url>
 const moved = (path, url, label) => put(path, `<!doctype html><html lang="en"><meta charset="utf-8"><title>${site.name}</title><link rel="icon" href="/favicon.svg"><link rel="canonical" href="${site.url}${url}"><meta http-equiv="refresh" content="0; url=${url}"><a href="${url}">${label}</a></html>\n`)
 await moved('projects', to(projects[0].slug), 'Go to projects')
 await moved('guide', '/guides', 'Go to the guides')
+await moved('guides/stripe', '/guides', 'Go to the guides')
 await writeFile('dist/404.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | ${site.name}</title>
 <style>body{margin:0;min-height:100vh;display:grid;align-content:center;padding:6vw;background:#06060a;color:#fff;font:400 1.25rem/1.4 "Helvetica Neue",Arial,sans-serif}h1{font-size:clamp(2.5rem,8vw,6rem);line-height:.95;letter-spacing:-.04em;margin:0 0 1.5rem}a{color:inherit;font-weight:700}</style></head>

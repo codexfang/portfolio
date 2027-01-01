@@ -455,6 +455,9 @@ html.loading { overflow: hidden; }
 .guide h3 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
 .guide section ul { margin-top: .8rem; } .guide section li { position: relative; padding: .3rem 0 .3rem 1.35rem; line-height: 1.42; text-wrap: pretty; }
 .guide section li::before { content: ''; position: absolute; left: 0; top: .82rem; width: .6rem; height: .3rem; background: var(--hot); }
+.guide .guide-prompt { margin-top: .9rem; padding: .85rem 1rem; border-left: 3px solid var(--hot); background: var(--panel-2); line-height: 1.45; -webkit-user-select: all; user-select: all; }
+.guide article a[download] { max-width: 100%; white-space: normal; text-align: center; }
+.guide dt a { overflow-wrap: anywhere; }
 .guide .checked { grid-column: 1 / -1; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--quiet); font-size: 1rem; }
 .watch { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1.2rem 2rem; } .watch iframe { display: block; width: min(100%, 20rem); aspect-ratio: 9 / 16; border: 0; border-radius: 6px; background: #000; }
 .watch ul { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; } .watch a { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-radius: 3px; background: #2a2d42; font-weight: 600; text-decoration: none; } .watch svg { width: 1.25rem; height: 1.25rem; }
