@@ -435,16 +435,16 @@ html.loading { overflow: hidden; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 13/10) and (max-width: 720px) { .exits b { font-size: .8125rem; } .exits :is(span, i) { font-size: .6875rem; } }
 
-/* jasonships.com/guide, a normal scrolling page */
+/* jasonships.com/guides, a normal scrolling page */
 .guide { max-width: 72rem; margin-inline: auto; padding: 0 max(clamp(1.25rem, 4vw, 3rem), env(safe-area-inset-left)) 2rem; }
 .guide > header { display: flex; align-items: center; justify-content: space-between; padding-block: 1rem; font-weight: 600; }
 .guide > header a:last-child { padding: .6rem 0; }
-.guide h1 { margin-top: clamp(1.25rem, 5vw, 3.5rem); font-size: clamp(3.5rem, 13vw, 8rem); }
-.guide h1 + p { margin-top: clamp(.9rem, 2vw, 1.5rem); font-size: clamp(1.1875rem, 2.2vw, 1.5rem); font-weight: 600; line-height: 1.35; }
-.guide nav { margin-top: 1.5rem; } .guide nav li { border-top: 1px solid var(--rule); } .guide nav a { display: block; padding: .75rem 0 .8rem; font-size: 1.1875rem; font-weight: 600; text-decoration: none; }
+.guide main > h1 { margin-top: clamp(1.25rem, 5vw, 3.5rem); max-width: 11em; font-size: clamp(2.75rem, 8.6vw, 6.25rem); line-height: .9; white-space: normal; text-wrap: balance; }
+.guide main > h1 + p { max-width: 36em; margin-top: clamp(.9rem, 2vw, 1.5rem); font-size: clamp(1.1875rem, 2.2vw, 1.5rem); font-weight: 600; line-height: 1.35; }
+.guide nav { margin-top: clamp(2.5rem, 5vw, 4rem); } .guide nav h2 { font-size: 2.1rem; } .guide nav ul { margin-top: 1.1rem; } .guide nav li { border-top: 1px solid var(--rule); } .guide nav a { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 0 .8rem; font-size: 1.1875rem; font-weight: 600; text-decoration: none; } .guide nav span { color: var(--quiet); font-weight: 400; }
 .guide article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.75rem, 3.6vw, 3rem) clamp(2rem, 5vw, 4.5rem); margin-top: clamp(2.25rem, 5vw, 4rem); scroll-margin-top: 1.5rem; }
-.guide article h2 { font-size: clamp(2.35rem, 4.6vw, 3.9rem); line-height: .92; text-wrap: balance; }
-.guide article h2 + p { margin-top: 1.1rem; font-size: 1.1875rem; line-height: 1.42; }
+.guide article :is(h1, h2) { white-space: normal; font-size: clamp(2.35rem, 4.6vw, 3.9rem); line-height: .92; text-wrap: balance; }
+.guide article :is(h1, h2) + p { margin-top: 1.1rem; font-size: 1.1875rem; line-height: 1.42; }
 .guide article .button { margin-top: 1.4rem; padding: .9rem 1.7rem; font-size: 1.1875rem; }
 .guide .closed { margin-top: 1.4rem; color: var(--sun); font-size: 1.1875rem; font-weight: 700; }
 .guide dl > div { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 1rem; padding: .7rem 0 .75rem; border-top: 1px solid var(--rule); line-height: 1.35; }

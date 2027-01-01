@@ -1,6 +1,12 @@
-/** One entry on jasonships.com/guide. Add new ones to the top of the list. */
+/** The top of jasonships.com/guides. */
+export const page = {
+  title: 'Internship, tech and career guides',
+  text: 'Every link, deadline and detail from my videos, all in one place. The newest guide is up first, and I add another one with each new video.',
+}
+
+/** One guide. Add new ones to the top of the list: the first one is shown in full on /guides. */
 export type Guide = {
-  /** Its own link: "stripe" is jasonships.com/guide#stripe. */
+  /** Its own page: "stripe" is jasonships.com/guides/stripe. */
   id: string
   title: string
   text: string

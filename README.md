@@ -20,6 +20,7 @@ Everything you would normally edit is in `src/data`. The page, search data, site
 | `projects.ts` | Alterect and Stratus: text, highlights and links. Each gets two stops: what it is, then how it works. |
 | `skills.ts` | Skills, grouped. Each one becomes a chip beside the road and a block in it. |
 | `site.ts` | Intro, about, links, page title and description. |
+| `guides.ts` | The guides from the videos, newest first. Each gets its own page under `/guides`. |
 | `stops.ts` | The order of the stops, and the address of each one, like `/about`. |
 
 A new role gets its own stop on the road by itself. To give it a building, add a block for its `slug` in `src/world/worlds.ts`.

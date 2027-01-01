@@ -1,7 +1,7 @@
 // Runs after `vite build`. Writes the finished page, its search data, the sitemap
 // and the redirects into dist/, all from the files in src/data.
 import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises'
-import { render, renderGuide, site, roles, datesOf, projects, stops, titleOf, to } from '../dist-ssr/entry-server.js'
+import { render, renderGuides, guides, guidesPage, site, roles, datesOf, projects, stops, titleOf, to } from '../dist-ssr/entry-server.js'
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const today = new Date().toISOString().slice(0, 10)
@@ -106,32 +106,33 @@ const home = page(stops[0])
 await writeFile('dist/index.html', home)
 for (const stop of stops.slice(1)) await put(stop.path, page(stop))
 
-// The guide from the videos. It has no script at all, only the shared styles.
-const about = 'Links and details from my videos about internships, tech and careers.'
-await put('guide', `<!doctype html>
+// The guides from the videos: /guides, and a page for each one. They have no script at all, only the shared styles.
+const guidePage = (path, title, about, body) => put(path, `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>The guide | ${site.name}</title>
-    <meta name="description" content="${about}" />
-    <link rel="canonical" href="${site.url}/guide" />
+    <title>${esc(title)} | ${site.name}</title>
+    <meta name="description" content="${esc(short(about))}" />
+    <link rel="canonical" href="${site.url}/${path}" />
     <meta name="author" content="${site.name}" />
     <meta name="theme-color" content="#06060a" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="${site.name}" />
-    <meta property="og:title" content="The guide | ${site.name}" />
-    <meta property="og:description" content="${about}" />
-    <meta property="og:url" content="${site.url}/guide" />
+    <meta property="og:title" content="${esc(title)} | ${site.name}" />
+    <meta property="og:description" content="${esc(short(about))}" />
+    <meta property="og:url" content="${site.url}/${path}" />
     <meta property="og:image" content="${share}" />
     <meta name="twitter:card" content="summary_large_image" />
     ${html.match(/<link rel="(?:icon|apple-touch-icon)"[^>]*>/g).join('\n    ')}
     ${woff ? `<link rel="preload" href="${woff}" as="font" type="font/woff2" crossorigin />` : ''}
     <link rel="stylesheet" href="${font}" />
   </head>
-  <body class="guide">${renderGuide()}</body>
+  <body class="guide">${body}</body>
 </html>
 `)
+await guidePage('guides', guidesPage.title, guidesPage.text, renderGuides())
+for (const g of guides) await guidePage(`guides/${g.id}`, g.title, g.text, renderGuides(g.id))
 
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`)
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
@@ -141,16 +142,17 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
     <lastmod>${today}</lastmod>
     <image:image><image:loc>${site.url}/jason-fang.jpg</image:loc></image:image>
   </url>
-  <url>
-    <loc>${site.url}/guide</loc>
+${['guides', ...guides.map((g) => `guides/${g.id}`)].map((path) => `  <url>
+    <loc>${site.url}/${path}</loc>
     <lastmod>${today}</lastmod>
   </url>
-</urlset>
+`).join('')}</urlset>
 `)
 
-// The old site had one page for all projects. Send it to the first one.
-const first = to(projects[0].slug)
-await put('projects', `<!doctype html><html lang="en"><meta charset="utf-8"><title>${site.name}</title><link rel="icon" href="/favicon.svg"><link rel="canonical" href="${site.url}/"><meta http-equiv="refresh" content="0; url=${first}"><a href="${first}">Go to projects</a></html>\n`)
+// Addresses that moved. The old site had one page for all projects, which goes to the first one.
+const moved = (path, url, label) => put(path, `<!doctype html><html lang="en"><meta charset="utf-8"><title>${site.name}</title><link rel="icon" href="/favicon.svg"><link rel="canonical" href="${site.url}${url}"><meta http-equiv="refresh" content="0; url=${url}"><a href="${url}">${label}</a></html>\n`)
+await moved('projects', to(projects[0].slug), 'Go to projects')
+await moved('guide', '/guides', 'Go to the guides')
 await writeFile('dist/404.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | ${site.name}</title>
 <style>body{margin:0;min-height:100vh;display:grid;align-content:center;padding:6vw;background:#06060a;color:#fff;font:400 1.25rem/1.4 "Helvetica Neue",Arial,sans-serif}h1{font-size:clamp(2.5rem,8vw,6rem);line-height:.95;letter-spacing:-.04em;margin:0 0 1.5rem}a{color:inherit;font-weight:700}</style></head>

@@ -1,0 +1,63 @@
+import { Instagram, Youtube } from 'lucide-react'
+import { guides, page, type Guide } from '../data/guides'
+import { site } from '../data/site'
+import { Tiktok } from './Contact'
+
+const out = { target: '_blank', rel: 'noopener' }
+const youtubeId = (url = '') => url.match(/(?:shorts\/|v=|youtu\.be\/)([\w-]{11})/)?.[1]
+
+function Video({ title, video }: { title: string; video: NonNullable<Guide['video']> }) {
+  const id = youtubeId(video.youtube)
+  const links = [
+    { name: 'Instagram', url: video.instagram, Icon: Instagram }, { name: 'TikTok', url: video.tiktok, Icon: Tiktok }, { name: 'YouTube', url: video.youtube, Icon: Youtube },
+  ].filter((l) => l.url)
+  return (
+    <div className="watch">
+      {id && <iframe src={`https://www.youtube-nocookie.com/embed/${id}`} title={`Video: ${title}`} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" />}
+      <div>
+        <h3>Watch the video</h3>
+        <ul>{links.map(({ name, url, Icon }) => <li key={name}><a href={url} {...out}><Icon aria-hidden="true" strokeWidth={1.75} />{name}</a></li>)}</ul>
+      </div>
+    </div>
+  )
+}
+
+function Entry({ g, Title }: { g: Guide; Title: 'h1' | 'h2' }) {
+  return (
+    <article className="sign">
+      <div>
+        <Title>{g.title}</Title>
+        <p>{g.text}</p>
+        {g.closed ? <p className="closed">This one has closed.</p> : <a className="button" href={g.link.url} {...out}>{g.link.label}</a>}
+      </div>
+      <dl>{g.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
+      {g.sections.map((s) => <section key={s.title}><h3>{s.title}</h3><ul>{s.points.map((t) => <li key={t}>{t}</li>)}</ul></section>)}
+      {g.video && <Video title={g.title} video={g.video} />}
+      <p className="checked">Last checked {g.checked}. Details can change, so read the official page too.</p>
+    </article>
+  )
+}
+
+/** jasonships.com/guides shows the newest guide and lists the rest. With an id, it's that guide's own page.
+    Plain HTML with no script, so it opens right away from a message. */
+export default function Guides({ id }: { id?: string }) {
+  const shown = guides.find((g) => g.id === id) ?? guides[0]
+  const others = guides.filter((g) => g !== shown)
+  return (
+    <>
+      <header>
+        <a className="mark" href="/" aria-label="JF, home"><i aria-hidden="true" /><b aria-hidden="true">JF</b></a>
+        <a href={id ? '/guides' : '/'}>{id ? 'All guides' : 'Portfolio'}</a>
+      </header>
+      <main>
+        {!id && <><h1>{page.title}</h1><p>{page.text}</p></>}
+        <Entry g={shown} Title={id ? 'h1' : 'h2'} />
+        {others.length > 0 && <nav aria-labelledby="more"><h2 id="more">More guides</h2><ul>{others.map((g) => <li key={g.id}><a href={`/guides/${g.id}`}>{g.title}{g.closed && <span>Closed</span>}</a></li>)}</ul></nav>}
+      </main>
+      <footer>
+        <p>© 2026 {site.name}</p>
+        <ul><li><a href={site.instagram} rel="me">Instagram</a></li><li><a href={site.tiktok} rel="me">TikTok</a></li><li><a href={site.youtube} rel="me">YouTube</a></li></ul>
+      </footer>
+    </>
+  )
+}
