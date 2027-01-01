@@ -56,7 +56,7 @@ export default function Guides({ id }: { id?: string }) {
       </main>
       <footer>
         <p>© 2026 {site.name}</p>
-        <ul><li><a href={site.instagram} rel="me">Instagram</a></li><li><a href={site.tiktok} rel="me">TikTok</a></li><li><a href={site.youtube} rel="me">YouTube</a></li></ul>
+        <ul><li><a href={site.instagram} rel="me">Instagram</a></li><li><a href={site.tiktok} rel="me">TikTok</a></li><li><a href={site.youtube} rel="me">YouTube</a></li><li><a href={site.facebook} rel="me">Facebook</a></li></ul>
       </footer>
     </>
   )
