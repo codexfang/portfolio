@@ -4,7 +4,9 @@ import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises'
 import { render, renderGuides, guides, guidesPage, site, roles, datesOf, projects, stops, titleOf, to } from '../dist-ssr/entry-server.js'
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
-const today = new Date().toISOString().slice(0, 10)
+// Google wants a time and a time zone on dateModified, and only the day in the sitemap.
+const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z')
+const today = now.slice(0, 10)
 const me = `${site.url}/#jason-fang`
 const share = `${site.url}/share.jpg`
 
@@ -32,7 +34,7 @@ const graph = {
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'WebSite', '@id': `${site.url}/#site`, url: `${site.url}/`, name: site.name, alternateName: site.handle, publisher: { '@id': me } },
-    { '@type': 'ProfilePage', '@id': `${site.url}/#page`, url: `${site.url}/`, name: site.title, description: site.description, dateModified: today, isPartOf: { '@id': `${site.url}/#site` }, mainEntity: { '@id': me } },
+    { '@type': 'ProfilePage', '@id': `${site.url}/#page`, url: `${site.url}/`, name: site.title, description: site.description, dateModified: now, isPartOf: { '@id': `${site.url}/#site` }, mainEntity: { '@id': me } },
     person,
     ...roles.filter((r) => r.role.startsWith('Founder')).map((r) => ({
       '@type': 'Organization', '@id': `${site.url}${to(r.slug)}`, name: r.company, ...(r.short && { alternateName: r.short }), ...(r.links && { url: r.links[0].url }), foundingDate: r.start, founder: { '@id': me },
