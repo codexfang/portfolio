@@ -1,7 +1,7 @@
 /** The top of jasonships.com/guides. */
 export const page = {
-  title: 'Internship, tech and career guides',
-  text: 'Every link, deadline and detail from my videos, all in one place. The newest guide is up first, and I add another one with each new video.',
+  title: 'Tech & Career Guides',
+  text: 'Find all of the links, deadlines, and details from my videos here. The newest guide is up first and another one will be added after every new video.',
 }
 
 /** One guide. Add new ones to the top of the list: the first one is shown in full on /guides. */
