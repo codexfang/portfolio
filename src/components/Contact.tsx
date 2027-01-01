@@ -4,7 +4,7 @@ import { site } from '../data/site'
 import { to } from '../data/stops'
 
 // Lucide has no TikTok icon. This one is from Tabler Icons (MIT), drawn the same way.
-const Tiktok = createLucideIcon('Tiktok', [['path', { d: 'M21 7.917v4.034a9.948 9.948 0 0 1 -5 -1.951v4.5a6.5 6.5 0 1 1 -8 -6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917', key: 'note' }]])
+export const Tiktok = createLucideIcon('Tiktok', [['path', { d: 'M21 7.917v4.034a9.948 9.948 0 0 1 -5 -1.951v4.5a6.5 6.5 0 1 1 -8 -6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917', key: 'note' }]])
 const ways = [
   { name: 'Instagram', url: site.instagram, Icon: Instagram }, { name: 'TikTok', url: site.tiktok, Icon: Tiktok }, { name: 'YouTube', url: site.youtube, Icon: Youtube },
   { name: 'LinkedIn', url: site.linkedin, Icon: Linkedin }, { name: 'GitHub', url: site.github, Icon: Github }, { name: 'Email', url: `mailto:${site.email}`, Icon: Mail },

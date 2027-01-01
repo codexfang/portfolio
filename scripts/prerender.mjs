@@ -1,7 +1,7 @@
 // Runs after `vite build`. Writes the finished page, its search data, the sitemap
 // and the redirects into dist/, all from the files in src/data.
 import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises'
-import { render, site, roles, datesOf, projects, stops, titleOf, to } from '../dist-ssr/entry-server.js'
+import { render, renderGuide, site, roles, datesOf, projects, stops, titleOf, to } from '../dist-ssr/entry-server.js'
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const today = new Date().toISOString().slice(0, 10)
@@ -106,6 +106,33 @@ const home = page(stops[0])
 await writeFile('dist/index.html', home)
 for (const stop of stops.slice(1)) await put(stop.path, page(stop))
 
+// The guide from the videos. It has no script at all, only the shared styles.
+const about = 'Links and details from my videos about internships, tech and careers.'
+await put('guide', `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>The guide | ${site.name}</title>
+    <meta name="description" content="${about}" />
+    <link rel="canonical" href="${site.url}/guide" />
+    <meta name="author" content="${site.name}" />
+    <meta name="theme-color" content="#06060a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="${site.name}" />
+    <meta property="og:title" content="The guide | ${site.name}" />
+    <meta property="og:description" content="${about}" />
+    <meta property="og:url" content="${site.url}/guide" />
+    <meta property="og:image" content="${share}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    ${html.match(/<link rel="(?:icon|apple-touch-icon)"[^>]*>/g).join('\n    ')}
+    ${woff ? `<link rel="preload" href="${woff}" as="font" type="font/woff2" crossorigin />` : ''}
+    <link rel="stylesheet" href="${font}" />
+  </head>
+  <body class="guide">${renderGuide()}</body>
+</html>
+`)
+
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`)
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
@@ -113,6 +140,10 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
     <loc>${site.url}/</loc>
     <lastmod>${today}</lastmod>
     <image:image><image:loc>${site.url}/jason-fang.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>${site.url}/guide</loc>
+    <lastmod>${today}</lastmod>
   </url>
 </urlset>
 `)

@@ -434,5 +434,31 @@ html.loading { overflow: hidden; }
   .drive .build li[data-open] p { margin: 0 0 .8rem; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 13/10) and (max-width: 720px) { .exits b { font-size: .8125rem; } .exits :is(span, i) { font-size: .6875rem; } }
+
+/* jasonships.com/guide, a normal scrolling page */
+.guide { max-width: 72rem; margin-inline: auto; padding: 0 max(clamp(1.25rem, 4vw, 3rem), env(safe-area-inset-left)) 2rem; }
+.guide > header { display: flex; align-items: center; justify-content: space-between; padding-block: 1rem; font-weight: 600; }
+.guide > header a:last-child { padding: .6rem 0; }
+.guide h1 { margin-top: clamp(1.25rem, 5vw, 3.5rem); font-size: clamp(3.5rem, 13vw, 8rem); }
+.guide h1 + p { margin-top: clamp(.9rem, 2vw, 1.5rem); font-size: clamp(1.1875rem, 2.2vw, 1.5rem); font-weight: 600; line-height: 1.35; }
+.guide nav { margin-top: 1.5rem; } .guide nav li { border-top: 1px solid var(--rule); } .guide nav a { display: block; padding: .75rem 0 .8rem; font-size: 1.1875rem; font-weight: 600; text-decoration: none; }
+.guide article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.75rem, 3.6vw, 3rem) clamp(2rem, 5vw, 4.5rem); margin-top: clamp(2.25rem, 5vw, 4rem); scroll-margin-top: 1.5rem; }
+.guide article h2 { font-size: clamp(2.35rem, 4.6vw, 3.9rem); line-height: .92; text-wrap: balance; }
+.guide article h2 + p { margin-top: 1.1rem; font-size: 1.1875rem; line-height: 1.42; }
+.guide article .button { margin-top: 1.4rem; padding: .9rem 1.7rem; font-size: 1.1875rem; }
+.guide .closed { margin-top: 1.4rem; color: var(--sun); font-size: 1.1875rem; font-weight: 700; }
+.guide dl > div { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 1rem; padding: .7rem 0 .75rem; border-top: 1px solid var(--rule); line-height: 1.35; }
+.guide dl > div:first-child { padding-top: 0; border: 0; }
+.guide dt { color: var(--quiet); } .guide dd { margin: 0; font-weight: 600; } .guide dl > div:first-child dd { color: var(--hot); font-size: 1.75rem; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.guide dl > div:first-child dt { align-self: end; }
+.guide h3 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+.guide section ul { margin-top: .8rem; } .guide section li { position: relative; padding: .3rem 0 .3rem 1.35rem; line-height: 1.42; text-wrap: pretty; }
+.guide section li::before { content: ''; position: absolute; left: 0; top: .82rem; width: .6rem; height: .3rem; background: var(--hot); }
+.guide .checked { grid-column: 1 / -1; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--quiet); font-size: 1rem; }
+.watch { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1.2rem 2rem; } .watch iframe { display: block; width: min(100%, 20rem); aspect-ratio: 9 / 16; border: 0; border-radius: 6px; background: #000; }
+.watch ul { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; } .watch a { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-radius: 3px; background: #2a2d42; font-weight: 600; text-decoration: none; } .watch svg { width: 1.25rem; height: 1.25rem; }
+.guide > footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; margin-top: 2.5rem; } .guide > footer ul { display: flex; gap: 1.25rem; }
+@media (max-width: 760px) { .guide article { grid-template-columns: minmax(0, 1fr); } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 @media print { canvas, .dash, .hud, form { display: none !important; } }
