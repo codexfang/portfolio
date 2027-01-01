@@ -42,7 +42,16 @@ function Entry({ g, Title }: { g: Guide; Title: 'h1' | 'h2' }) {
         <section key={s.title}>
           <h3>{s.title}</h3>
           <ul>{s.points.map((t) => <li key={t}>{t}</li>)}</ul>
-          {s.prompt && <p className="guide-prompt">{s.prompt}</p>}
+          {s.prompt && (
+            <div className="guide-snippet">
+              <p className="guide-prompt">{s.prompt}</p>
+              <div className="guide-actions">
+                <button type="button" hidden aria-label={`Copy prompt for ${s.title}`}>Copy prompt</button>
+                {s.tool && <a href={g.facts.find(f => f.label === s.tool)?.url} {...out}>Open {s.tool} ↗</a>}
+              </div>
+              <span role="status" />
+            </div>
+          )}
         </section>
       ))}
       {g.video && <Video title={g.title} video={g.video} />}
@@ -52,7 +61,7 @@ function Entry({ g, Title }: { g: Guide; Title: 'h1' | 'h2' }) {
 }
 
 /** jasonships.com/guides shows the newest guide and lists the rest. With an id, it's that guide's own page.
-    Plain HTML with no script, so it opens right away from a message. */
+    The guide is readable even if the copy buttons cannot load. */
 export default function Guides({ id }: { id?: string }) {
   const shown = guides.find((g) => g.id === id) ?? guides[0]
   const others = guides.filter((g) => g !== shown)

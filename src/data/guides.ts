@@ -10,7 +10,7 @@ export type Guide = {
   title: string
   text: string
   facts: { label: string; value: string; url?: string }[]
-  sections: { title: string; points: string[]; prompt?: string }[]
+  sections: { title: string; points: string[]; prompt?: string; tool?: string }[]
   link: { label: string; url: string; download?: boolean }
   checked: string
   closed?: boolean
@@ -31,85 +31,92 @@ export const guides: Guide[] = [
     ],
     sections: [
       {
-        title: '1. Set up your workspace',
+        title: '1. Start with your own idea',
         points: [
-          'Open each linked tool in its own tab. Start a fresh chat for each role. If you only have one tool, use five separate chats in it and give the research chats links you’ve checked.',
-          'Call your shared note “Team brief” and keep it open. These chats don’t share a workspace. You decide what makes it into the note and paste the latest version into the next chat.',
-          'Use the example below for your first run. Keep passwords, API keys and private customer data out of the note.',
+          'Tap Copy prompt, open ChatGPT and paste. It’ll interview you, then write five prompts for your idea. No idea yet? Try the dinner app in step 2.',
+          'Open a separate chat for each role. One tool with five chats works too. Keep the decisions in a note called Team brief and share it yourself. Leave out passwords, keys and private customer data.',
         ],
+        tool: 'ChatGPT',
+        prompt: 'Act as my cofounder. First ask me what I want to build, who it helps and what I can finish this week. Wait for my reply. Then give me a short project brief and five separate prompts I can paste into fresh chats. Assign strategy to ChatGPT, research to Gemini, technical planning to Claude, implementation to Grok and verification to Perplexity. Put my idea, constraints and a concrete success test inside every prompt. Tell me what to pass from one chat to the next. Flag assumptions and leave the final decisions to me.',
       },
       {
-        title: '2. Write one brief',
+        title: '2. Try the dinner app',
         points: [
-          'Try building a dinner bill splitter. The tricky part is the extra penny when three friends split $10.',
-          'Copy the highlighted text into your note. For your own idea, replace the user, problem, constraints and test. Start each chat with the note, then send its prompt.',
+          'Split $10 three ways on a calculator. If everyone pays $3.33, someone still owes a penny. That’s the whole product idea.',
+          'Use this prompt for a quick project brief. The five role prompts below each include the example, so you can also jump straight to one. Add your notes after a prompt if you changed the plan.',
         ],
-        prompt: 'User: friends splitting dinner. Problem: rounded shares don’t always add up. Build a phone-friendly page that takes a final bill and a headcount. Show who pays each amount. One local HTML file, no accounts or payments. Test: $10 split three ways must give $3.34, $3.33 and $3.33.',
+        tool: 'ChatGPT',
+        prompt: 'Write a five-line brief for a mobile web app that splits a dinner bill equally among friends. It must work offline in one HTML file. A $10 bill for three people should give one share of $3.34 and two of $3.33. Give me the user, problem, smallest solution, one thing to leave out and the test that proves it works.',
       },
       {
         title: '3. ChatGPT picks the scope',
         points: [
-          'Start with the decision that saves the most work. What can you leave out? For dinner, I’d cut receipt scanning and let someone type in the total.',
-          'Save one user story and three tests in the brief. Drop anything you won’t build today.',
+          'What can you leave out? I’d skip receipt scanning and let someone type in the total.',
+          'Save the user story and tests in your note. Give Gemini the one decision you’re least sure about.',
         ],
-        prompt: 'Act as my strategy lead. Turn this brief into one user story, the smallest feature that solves it and three pass/fail tests with exact inputs and outputs. Name two features to cut and explain why. Keep it under 120 words.',
+        tool: 'ChatGPT',
+        prompt: 'You’re my Chief Strategy Officer. I have one evening to build a phone-friendly dinner bill splitter. Friends enter the final bill and headcount. Every cent must be accounted for. Give me one user story, the smallest useful feature set, two features to cut and three tests with exact inputs and expected results. End with one question for my researcher. Keep it under 150 words.',
       },
       {
         title: '4. Gemini checks the alternatives',
         points: [
-          'Send Gemini the updated brief. Look for a reason someone might prefer your tool to the calculator already on their phone.',
-          'Open the links yourself. Add one useful design choice to the brief, such as showing the number of people who owe each amount.',
+          'Open the sources yourself. Look for one thing your app can do better than the calculator on your phone.',
+          'Give Claude one design decision, such as showing how many people owe each amount.',
         ],
-        prompt: 'Research two ways people solve this problem today. Use a direct source for each or ask me for links if you can’t browse. Compare the steps a user takes. Separate observations from guesses. Suggest one thing to simplify and one question to ask a real user.',
+        tool: 'Gemini',
+        prompt: 'You’re my Head of Research. Compare a phone calculator and one existing bill-splitting tool for three friends dividing $10 evenly. Show each step, what happens to the extra cent and where a person might get stuck. Link to a direct source for each tool. If you can’t check a source, say so and ask for a link. Separate observations from guesses. Recommend one design choice for a tiny offline app and one question to ask a real user.',
       },
       {
         title: '5. Claude plans the build',
         points: [
-          'Give Claude the brief and your chosen design. Ask for a plan short enough to hand to the next chat.',
-          'Check the math yourself. For 1,000 cents and three people, give each person 333 cents, then add the remaining cent to one person’s share.',
+          'Check the math. Three shares of 333 cents leave one cent. Add it to the first share.',
+          'Paste the engineering checklist under the Grok prompt if you want Grok to follow Claude’s plan.',
         ],
-        prompt: 'Act as my CTO. Write a build plan with inputs, validation, calculation, output and tests. Keep money in whole cents. Explain what happens with a remainder, a blank bill and a zero headcount. Flag any conflict with my brief. Finish with a checklist for the engineer.',
+        tool: 'Claude',
+        prompt: 'You’re my CTO. Plan a one-file offline HTML app that splits a final dinner bill by headcount. Explain how to parse dollars into integer cents, divide them and distribute leftover cents fairly. Show the result for $10 divided by 3 and $0.05 divided by 4. Handle a blank bill, negative values, too many decimal places and a zero or fractional headcount. Finish with a short checklist I can give an engineer. No code yet.',
       },
       {
         title: '6. Grok Bot builds it',
         points: [
-          'Paste the brief and Claude’s checklist into Grok. Ask for a single file so there’s nothing to install.',
-          'Copy only the code into a plain text editor. Save it as split.html. Check that it has no external scripts or network calls, then open it in your browser.',
+          'Copy only the code into a plain text editor and save it as split.html. Check for external scripts or network calls before opening it in a browser.',
+          'Try it on a phone. Keep the code and your test results for Perplexity.',
         ],
-        prompt: 'Build the agreed page in one complete HTML file with inline CSS and JavaScript. Use labeled inputs, a Split button and clear errors. Make it work offline. Use no packages, tracking or remote requests. Return the file, then list the tests I should run. Don’t claim you ran them.',
+        tool: 'Grok Bot',
+        prompt: 'You’re my Head of Engineering. Build a mobile dinner bill splitter in one offline HTML file with inline CSS and JavaScript. Use a labeled bill input, a positive whole-number headcount and a Split button. Parse the bill as integer cents. Give one extra cent to each of the first people until the remainder is gone. Group equal shares and show the total. Reject invalid inputs and clear stale results. Use no packages or network calls. Return one complete code block and three manual tests, including $10 split three ways.',
       },
       {
         title: '7. Perplexity checks the work',
         points: [
-          'Send the brief, the calculation function and your test results. Ask for a counterexample. A confident answer still needs a test.',
+          'Run this alone to get a test plan. Add the calculation function and your results for a code review.',
           'Try $0.05 divided by four. One person pays $0.02 and three pay $0.01. Change the headcount to zero and check that the old result disappears.',
         ],
-        prompt: 'Audit this calculation against the brief. Find one input that could break it. Give the expected result, the actual result if I supplied it, and a way to reproduce the problem. Cite documentation for browser behavior. Label anything you can’t verify.',
+        tool: 'Perplexity',
+        prompt: 'You’re my Head of Due Diligence. Test the design of an offline dinner bill splitter that distributes leftover cents one at a time. Give me a table of inputs, expected results and failure signs. Include $10 for 3, $0.05 for 4, a blank bill, invalid decimals and a valid split followed by zero people. Confirm that valid shares sum to the bill and differ by at most one cent. If I include code, review it against those tests. Otherwise give me the test plan only. Never invent actual results.',
       },
       {
-        title: '8. Run the last test yourself',
+        title: '8. Fix a failed test',
         points: [
-          'Try $12 for four people, $10 for three and a blank total. Expect $3 each, an extra penny for one person, then a clear error. Check that every valid split adds up.',
-          'If a test fails, send the note below to Grok. Save the fix separately and rerun every test.',
-          'Let a friend try it without instructions. Write down where they hesitate. That’s the first task for your next round.',
+          'If a check fails, paste this into the Grok chat. Save the corrected file separately and rerun the tests.',
+          'Let a friend try the app without instructions. Watch where they hesitate.',
         ],
-        prompt: 'Input: ___. Expected: ___. Actual: ___. Here is my current file. Explain the cause, make the smallest fix and return the complete corrected file. Add one test that would catch this bug next time.',
+        tool: 'Grok Bot',
+        prompt: 'Help me debug my dinner bill splitter. Ask for the failing input, expected result, actual result and the relevant code, then wait. Once I reply, explain the cause, make the smallest fix and show the corrected code. Include one test that would catch the bug again. Tell me what still needs to be tested manually.',
       },
       {
-        title: '9. Give the team your own idea',
+        title: '9. Pass work between chats',
         points: [
-          'Keep the five chats for this project. Start fresh ones for a different project so the dinner app doesn’t follow you around forever.',
-          'Replace the example with the blank brief in the kit. For a different app, swap the money rules in Claude’s prompt for your trickiest constraint. For a non-coding project, ask Grok for a first draft instead of HTML.',
+          'Use this at the end of any working chat. Review the summary before pasting it into the next one.',
+          'Keep only the decisions you actually approved. If you change projects, start fresh chats.',
         ],
-        prompt: 'End each reply with a handoff. What did we decide? What evidence supports it? What is still a guess? What does the next person need to do? Keep it under 80 words.',
+        prompt: 'Write a handoff I can paste into a fresh chat. Include the goal, user, constraints, decisions I approved, evidence, open questions and one next task with a pass/fail test. Mark guesses clearly. If the project details are missing, ask me for them first. Keep it under 120 words.',
       },
       {
         title: '10. Break a tie',
         points: [
-          'If the tools disagree, go back to your test. If one says to round every share to $3.33, the three shares only total $9.99. There’s your answer.',
-          'Save the decision in the brief. For the next change, go straight to the role you need. Five chats for a button color is a meeting that should’ve been an email.',
+          'When two answers disagree, go back to your test. Three shares of $3.33 only total $9.99. There’s your answer.',
+          'For the next change, go straight to the role you need. Five chats for a button color is a meeting that should’ve been an email.',
         ],
-        prompt: 'Here are two proposed answers and the original brief. Identify the disagreement, give me the smallest test that distinguishes them and tell me what result would rule out each answer.',
+        prompt: 'Help me choose between two competing answers. Ask me for my goal, both answers and the constraint that matters most, then wait. After I reply, isolate the disagreement and propose the smallest test that could settle it. Explain which result would rule out each answer. If neither passes, tell me why.',
       },
     ],
     link: { label: 'Get the starter kit', url: '/ai-team-starter-kit.txt', download: true },

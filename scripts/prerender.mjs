@@ -108,7 +108,7 @@ const home = page(stops[0])
 await writeFile('dist/index.html', home)
 for (const stop of stops.slice(1)) await put(stop.path, page(stop))
 
-// The guides from the videos: /guides, and a page for each one. They have no script at all, only the shared styles.
+// The guides from the videos: /guides, and a page for each one. Only the copy buttons need JavaScript.
 const guidePage = (path, title, about, body) => put(path, `<!doctype html>
 <html lang="en">
   <head>
@@ -130,7 +130,7 @@ const guidePage = (path, title, about, body) => put(path, `<!doctype html>
     ${woff ? `<link rel="preload" href="${woff}" as="font" type="font/woff2" crossorigin />` : ''}
     <link rel="stylesheet" href="${font}" />
   </head>
-  <body class="guide">${body}</body>
+  <body class="guide">${body}<script defer src="/guide-copy.js"></script></body>
 </html>
 `)
 await guidePage('guides', guidesPage.title, guidesPage.text, renderGuides())
@@ -144,7 +144,7 @@ for (const g of guides) {
       'MY TEAM BRIEF', 'User: ___', 'Problem: ___', 'Constraints: ___', 'Pass/fail test: ___',
       'Decisions: ___', 'Open questions: ___', 'Next task: ___', '',
       ...g.sections.flatMap(s => [s.title, ...s.points.map(line => '- ' + line), '',
-        ...(s.prompt ? ['COPY INTO YOUR NOTE OR CHAT', s.prompt, ''] : [])]),
+        ...(s.prompt ? [s.tool ? `PASTE INTO ${s.tool.toUpperCase()}` : 'PASTE INTO ANY CHAT', s.prompt, ''] : [])]),
     ]
     await writeFile(`dist${g.link.url}`, kit.join('\n'))
   }

@@ -450,12 +450,17 @@ html.loading { overflow: hidden; }
 .guide .closed { margin-top: 1.4rem; color: var(--sun); font-size: 1.1875rem; font-weight: 700; }
 .guide dl > div { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 1rem; padding: .7rem 0 .75rem; border-top: 1px solid var(--rule); line-height: 1.35; }
 .guide dl > div:first-child { padding-top: 0; border: 0; }
-.guide dt { color: var(--quiet); } .guide dd { margin: 0; font-weight: 600; } .guide dl > div:first-child dd { color: var(--hot); font-size: 1.75rem; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
-.guide dl > div:first-child dt { align-self: end; }
+.guide dt { color: var(--quiet); } .guide dd { margin: 0; font-weight: 600; }
 .guide h3 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
 .guide section ul { margin-top: .8rem; } .guide section li { position: relative; padding: .3rem 0 .3rem 1.35rem; line-height: 1.42; text-wrap: pretty; }
 .guide section li::before { content: ''; position: absolute; left: 0; top: .82rem; width: .6rem; height: .3rem; background: var(--hot); }
 .guide .guide-prompt { margin-top: .9rem; padding: .85rem 1rem; border-left: 3px solid var(--hot); background: var(--panel-2); line-height: 1.45; -webkit-user-select: all; user-select: all; }
+.guide .guide-actions { display: flex; align-items: center; gap: .4rem 1rem; flex-wrap: wrap; margin-top: .65rem; font-size: 1rem; font-weight: 600; }
+.guide .guide-actions button { min-height: 44px; min-width: 8rem; padding: .55rem .85rem; border: 0; border-radius: 3px; color: var(--on-hot); background: var(--hot); font-weight: 700; }
+.guide .guide-actions button:hover { background: var(--ink); }
+.guide .guide-actions a { padding-block: .6rem; }
+.guide .guide-snippet [role="status"] { font-size: .95rem; color: var(--quiet); }
+.guide .guide-snippet .copy-success { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .guide article a[download] { max-width: 100%; white-space: normal; text-align: center; }
 .guide dt a { overflow-wrap: anywhere; }
 .guide .checked { grid-column: 1 / -1; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--quiet); font-size: 1rem; }
