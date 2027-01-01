@@ -13,6 +13,9 @@ export const site = {
   region: 'San Francisco Bay Area',
   linkedin: 'https://www.linkedin.com/in/jasonships/',
   github: 'https://github.com/jasonshipscode',
+  instagram: 'https://www.instagram.com/jasonships/',
+  tiktok: 'https://www.tiktok.com/@jasonships',
+  youtube: 'https://www.youtube.com/@jasonships',
   /** The contact form sends through web3forms.com. This key is meant to be public. */
   form: { url: 'https://api.web3forms.com/submit', key: '8da33b6c-3133-47e4-9172-92c90c49366c' },
 
