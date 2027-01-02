@@ -9,6 +9,8 @@ export type Guide = {
   id: string
   title: string
   text: string
+  /** Its row in the table on /guides. Add videoUrl once the video is posted and the name becomes a link. */
+  row: { has: string; video: string; videoUrl?: string; word: string }
   facts: { label: string; value: string; url?: string }[]
   sections: { title: string; points: string[]; prompt?: string; tool?: string; link?: { label: string; url: string } }[]
   /** The big button at the top. Leave it out when each section has its own link. */
@@ -22,6 +24,7 @@ export const guides: Guide[] = [
   {
     id: 'internships',
     title: '10 summer 2027 internships still open',
+    row: { has: '10 paid roles with pay, who can apply and links', video: 'Summer 2027 internships', word: 'INTERN' },
     text: 'Ten paid software internships, starting with the three from my video. I checked every one on the company’s own site. They could close any day, so start with the one that fits you best.',
     facts: [
       { label: 'Rocket Lab', value: '$30 an hour in Long Beach, CA', url: 'https://job-boards.greenhouse.io/rocketlab/jobs/8232634003' },
@@ -140,6 +143,7 @@ export const guides: Guide[] = [
   {
     id: 'ai-team',
     title: 'Build your own AI team',
+    row: { has: 'Prompts to copy and a starter kit to download', video: 'My Entire Team Fits in 5 Browser Tabs', videoUrl: 'https://www.youtube.com/shorts/J5irLkugL4I', word: 'GUIDE' },
     text: 'When I say “we,” I mean five tabs and one person who still has to fix the bugs. Here’s how to give each tab a job and build a tiny app together.',
     facts: [
       { label: 'Claude', value: 'Chief Technology Officer', url: 'https://claude.ai/' },

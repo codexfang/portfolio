@@ -77,15 +77,20 @@ export default function Guides({ id }: { id?: string }) {
           <>
             <h1>{page.title}</h1>
             <p>{page.text}</p>
-            <ul className="all">
-              {guides.map((g) => (
-                <li className="sign" key={g.id}>
-                  <h2><a href={`/guides/${g.id}`}>{g.title}</a></h2>
-                  <p>{g.text}</p>
-                  {g.closed ? <p className="closed">This one has closed.</p> : <span className="button" aria-hidden="true">Open the guide</span>}
-                </li>
-              ))}
-            </ul>
+            <table className="all" role="table" aria-label="All guides">
+              <thead role="rowgroup"><tr role="row">{['Guide', 'What’s in it', 'Video', 'Keyword', 'Updated'].map((c) => <th key={c} role="columnheader" scope="col">{c}</th>)}</tr></thead>
+              <tbody role="rowgroup">
+                {guides.map((g) => (
+                  <tr role="row" key={g.id}>
+                    <th role="rowheader" scope="row"><a href={`/guides/${g.id}`}>{g.title}</a>{g.closed && <span>Closed</span>}</th>
+                    <td role="cell" data-name="What’s in it">{g.row.has}</td>
+                    <td role="cell" data-name="Video">{g.row.videoUrl ? <a href={g.row.videoUrl} {...out}>{g.row.video}</a> : g.row.video}</td>
+                    <td role="cell" data-name="Keyword"><b>{g.row.word}</b></td>
+                    <td role="cell" data-name="Updated">{g.checked.replace(/^(\w{3})\w*/, '$1')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </>
         )}
         {shown && others.length > 0 && <nav aria-labelledby="more"><h2 id="more">More guides</h2><ul>{others.map((g) => <li key={g.id}><a href={`/guides/${g.id}`}>{g.title}{g.closed && <span>Closed</span>}</a></li>)}</ul></nav>}

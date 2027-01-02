@@ -445,11 +445,17 @@ html.loading { overflow: hidden; }
 .guide main > h1 + p { margin-top: clamp(.9rem, 2vw, 1.5rem); font-size: clamp(1.1875rem, 2.2vw, 1.5rem); font-weight: 600; line-height: 1.35; }
 .guide nav { margin-top: clamp(2.5rem, 5vw, 4rem); } .guide nav h2 { font-size: 2.1rem; } .guide nav ul { margin-top: 1.1rem; } .guide nav li { border-top: 1px solid var(--rule); } .guide nav a { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 0 .8rem; font-size: 1.1875rem; font-weight: 600; text-decoration: none; } .guide nav span { color: var(--quiet); font-weight: 400; }
 .guide article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.75rem, 3.6vw, 3rem) clamp(2rem, 5vw, 4.5rem); margin-top: clamp(2.25rem, 5vw, 4rem); scroll-margin-top: 1.5rem; }
-.guide .all { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.75rem, 3vw, 2.5rem); margin-top: clamp(2.25rem, 5vw, 4rem); }
-.guide .all li { display: flex; flex-direction: column; align-items: start; }
-.guide .all h2 { white-space: normal; font-size: clamp(2.1rem, 3.5vw, 3rem); line-height: .95; text-wrap: balance; }
-.guide .all a { text-decoration: none; } .guide .all a::after { content: ''; position: absolute; inset: 0; border-radius: 6px; } .guide .all a:focus-visible { outline: 0; } .guide .all a:focus-visible::after { outline: 3px solid var(--hot); outline-offset: 3px; }
-.guide .all p { margin: 1rem 0 1.5rem; line-height: 1.42; } .guide .all .button { margin-top: auto; } .guide .all li:hover .button { background: #fff; }
+/* The list of guides, laid out like a spreadsheet. Each row opens its guide. The video has its own link on top. */
+.guide .all { display: block; margin-top: clamp(2.25rem, 5vw, 4rem); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--panel); text-align: left; line-height: 1.35; }
+.guide .all :is(thead, tbody) { display: block; }
+.guide .all tr { position: relative; display: grid; grid-template-columns: 1.5fr 1.4fr 1.25fr 7rem 8.5rem; }
+.guide .all tbody tr { border-top: 1px solid var(--rule); }
+.guide .all :is(th, td) { padding: 1rem; } .guide .all :is(th, td) + :is(th, td) { border-left: 1px solid var(--rule); }
+.guide .all thead { background: var(--panel-2); color: var(--quiet); } .guide .all thead th { padding-block: .7rem; font-weight: 600; }
+.guide .all tbody th { font-size: 1.25rem; font-weight: 700; line-height: 1.2; text-wrap: balance; } .guide .all th span { display: block; margin-top: .3rem; color: var(--sun); font-size: 1rem; }
+.guide .all th a { color: var(--hot); } .guide .all th a::after { content: ''; position: absolute; inset: 0; } .guide .all th a:focus-visible { outline: 0; } .guide .all th a:focus-visible::after { outline: 3px solid var(--hot); outline-offset: -3px; }
+.guide .all td a { position: relative; z-index: 1; } .guide .all td b { font-weight: 700; }
+.guide .all tbody tr:hover { background: var(--panel-2); }
 .guide article :is(h1, h2) { white-space: normal; font-size: clamp(2.35rem, 4.6vw, 3.9rem); line-height: .92; text-wrap: balance; }
 .guide article :is(h1, h2) + p { margin-top: 1.1rem; font-size: 1.1875rem; line-height: 1.42; }
 .guide article .button { margin-top: 1.4rem; padding: .9rem 1.7rem; font-size: 1.1875rem; } .guide section .button { margin-top: 1.1rem; padding: .75rem 1.35rem; font-size: 1.0625rem; }
@@ -473,7 +479,13 @@ html.loading { overflow: hidden; }
 .watch { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1.2rem 2rem; } .watch iframe { display: block; width: min(100%, 20rem); aspect-ratio: 9 / 16; border: 0; border-radius: 6px; background: #000; }
 .watch ul { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; } .watch a { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-radius: 3px; background: #2a2d42; font-weight: 600; text-decoration: none; } .watch svg { width: 1.25rem; height: 1.25rem; }
 .guide > footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; margin-top: 2.5rem; } .guide > footer ul { display: flex; flex-wrap: wrap; gap: .4rem clamp(.5rem, 2.8vw, 1.25rem); font-size: min(1.0625rem, 4vw); white-space: nowrap; }
-@media (max-width: 760px) { .guide .all { grid-template-columns: minmax(0, 1fr); } .guide article { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 820px) {
+  .guide .all thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .guide .all tbody tr { grid-template-columns: minmax(0, 1fr); padding: 1.1rem 1rem; } .guide .all tbody tr:first-child { border-top: 0; }
+  .guide .all tbody :is(th, td) { padding: .4rem 0; border: 0; } .guide .all tbody th { padding: 0 0 .5rem; font-size: 1.5rem; }
+  .guide .all td { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr); gap: .75rem; } .guide .all td::before { content: attr(data-name); color: var(--quiet); } .guide .all td > * { justify-self: start; }
+}
+@media (max-width: 760px) { .guide article { grid-template-columns: minmax(0, 1fr); } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 @media print { canvas, .dash, .hud, form { display: none !important; } }
