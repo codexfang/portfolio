@@ -17,6 +17,7 @@ export const site = {
   tiktok: 'https://www.tiktok.com/@jasonships',
   youtube: 'https://www.youtube.com/@jasonships',
   facebook: 'https://www.facebook.com/jasonships/',
+  threads: 'https://www.threads.com/@jasonships',
   /** The contact form sends through web3forms.com. This key is meant to be public. */
   form: { url: 'https://api.web3forms.com/submit', key: '8da33b6c-3133-47e4-9172-92c90c49366c' },
 

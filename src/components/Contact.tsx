@@ -3,11 +3,13 @@ import { Check, Facebook, Github, Instagram, Linkedin, Mail, X, Youtube, createL
 import { site } from '../data/site'
 import { to } from '../data/stops'
 
-// Lucide has no TikTok icon. This one is from Tabler Icons (MIT), drawn the same way.
+// Lucide has no TikTok or Threads icon. These are from Tabler Icons (MIT), drawn the same way.
 export const Tiktok = createLucideIcon('Tiktok', [['path', { d: 'M21 7.917v4.034a9.948 9.948 0 0 1 -5 -1.951v4.5a6.5 6.5 0 1 1 -8 -6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917', key: 'note' }]])
+export const Threads = createLucideIcon('Threads', [['path', { d: 'M19 7.5c-1.333 -3 -3.667 -4.5 -7 -4.5c-5 0 -8 2.5 -8 9s3.5 9 8 9s7 -3 7 -5s-1 -5 -7 -5c-2.5 0 -3 1.25 -3 2.5c0 1.5 1 2.5 2.5 2.5c2.5 0 3.5 -1.5 3.5 -5s-2 -4 -3 -4s-1.833 .333 -2.5 1', key: 'at' }]])
 const ways = [
   { name: 'Instagram', url: site.instagram, Icon: Instagram }, { name: 'TikTok', url: site.tiktok, Icon: Tiktok }, { name: 'YouTube', url: site.youtube, Icon: Youtube },
-  { name: 'Facebook', url: site.facebook, Icon: Facebook }, { name: 'LinkedIn', url: site.linkedin, Icon: Linkedin }, { name: 'GitHub', url: site.github, Icon: Github }, { name: 'Email', url: `mailto:${site.email}`, Icon: Mail },
+  { name: 'Facebook', url: site.facebook, Icon: Facebook },
+  { name: 'Threads', url: site.threads, Icon: Threads }, { name: 'LinkedIn', url: site.linkedin, Icon: Linkedin }, { name: 'GitHub', url: site.github, Icon: Github }, { name: 'Email', url: `mailto:${site.email}`, Icon: Mail },
 ]
 function Ways() {
   return <ul className="ways">{ways.map(({ name, url, Icon }) => <li key={name}><a href={url} {...(name !== 'Email' && { target: '_blank', rel: 'me noopener' })} aria-label={name} title={name}><Icon aria-hidden="true" strokeWidth={1.75} /></a></li>)}</ul>

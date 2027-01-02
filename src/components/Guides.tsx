@@ -78,7 +78,7 @@ export default function Guides({ id }: { id?: string }) {
       </main>
       <footer>
         <p>© {new Date().getUTCFullYear()} {site.name}</p>
-        <ul><li><a href={site.instagram} rel="me">Instagram</a></li><li><a href={site.tiktok} rel="me">TikTok</a></li><li><a href={site.youtube} rel="me">YouTube</a></li><li><a href={site.facebook} rel="me">Facebook</a></li></ul>
+        <ul><li><a href={site.instagram} rel="me">Instagram</a></li><li><a href={site.tiktok} rel="me">TikTok</a></li><li><a href={site.youtube} rel="me">YouTube</a></li><li><a href={site.facebook} rel="me">Facebook</a></li><li><a href={site.threads} rel="me">Threads</a></li></ul>
       </footer>
     </>
   )

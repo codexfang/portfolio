@@ -28,7 +28,7 @@ const person = {
     worksFor: { '@type': 'Organization', name: r.company, ...(r.links && { url: r.links[0].url }) },
   })),
   knowsAbout: site.knowsAbout,
-  sameAs: [site.linkedin, site.github, site.instagram, site.tiktok, site.youtube, site.facebook],
+  sameAs: [site.linkedin, site.github, site.instagram, site.tiktok, site.youtube, site.facebook, site.threads],
 }
 const graph = {
   '@context': 'https://schema.org',
