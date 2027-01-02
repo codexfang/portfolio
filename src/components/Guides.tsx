@@ -22,13 +22,13 @@ function Video({ title, video }: { title: string; video: NonNullable<Guide['vide
   )
 }
 
-function Entry({ g, Title }: { g: Guide; Title: 'h1' | 'h2' }) {
+function Entry({ g }: { g: Guide }) {
   return (
     <article className="sign">
       <div>
-        <Title>{g.title}</Title>
+        <h1>{g.title}</h1>
         <p>{g.text}</p>
-        {g.closed ? <p className="closed">This one has closed.</p> : <a className="button" href={g.link.url} {...(g.link.download ? { download: true } : out)}>{g.link.label}</a>}
+        {g.closed ? <p className="closed">This one has closed.</p> : g.link && <a className="button" href={g.link.url} {...(g.link.download ? { download: true } : out)}>{g.link.label}</a>}
       </div>
       <dl>
         {g.facts.map((f) => (
@@ -42,6 +42,7 @@ function Entry({ g, Title }: { g: Guide; Title: 'h1' | 'h2' }) {
         <section key={s.title}>
           <h3>{s.title}</h3>
           <ul>{s.points.map((t) => <li key={t}>{t}</li>)}</ul>
+          {s.link && !g.closed && <a className="button" href={s.link.url} {...out}>{s.link.label}</a>}
           {s.prompt && (
             <div className="guide-snippet">
               <p className="guide-prompt">{s.prompt}</p>
@@ -55,15 +56,15 @@ function Entry({ g, Title }: { g: Guide; Title: 'h1' | 'h2' }) {
         </section>
       ))}
       {g.video && <Video title={g.title} video={g.video} />}
-      <p className="checked">Last checked {g.checked}.{!g.link.download && ' Details can change, so read the official page too.'}</p>
+      <p className="checked">Last checked {g.checked}.{!g.link?.download && ' Details can change, so read the official page too.'}</p>
     </article>
   )
 }
 
-/** jasonships.com/guides shows the newest guide and lists the rest. With an id, it's that guide's own page.
+/** jasonships.com/guides lists every guide, newest first. With an id, it's that guide's own page.
     The guide is readable even if the copy buttons cannot load. */
 export default function Guides({ id }: { id?: string }) {
-  const shown = guides.find((g) => g.id === id) ?? guides[0]
+  const shown = guides.find((g) => g.id === id)
   const others = guides.filter((g) => g !== shown)
   return (
     <>
@@ -72,9 +73,22 @@ export default function Guides({ id }: { id?: string }) {
         <a href={id ? '/guides' : '/'}>{id ? 'All guides' : 'Portfolio'}</a>
       </header>
       <main>
-        {!id && <><h1>{page.title}</h1><p>{page.text}</p></>}
-        <Entry g={shown} Title={id ? 'h1' : 'h2'} />
-        {others.length > 0 && <nav aria-labelledby="more"><h2 id="more">More guides</h2><ul>{others.map((g) => <li key={g.id}><a href={`/guides/${g.id}`}>{g.title}{g.closed && <span>Closed</span>}</a></li>)}</ul></nav>}
+        {shown ? <Entry g={shown} /> : (
+          <>
+            <h1>{page.title}</h1>
+            <p>{page.text}</p>
+            <ul className="all">
+              {guides.map((g) => (
+                <li className="sign" key={g.id}>
+                  <h2><a href={`/guides/${g.id}`}>{g.title}</a></h2>
+                  <p>{g.text}</p>
+                  {g.closed ? <p className="closed">This one has closed.</p> : <span className="button" aria-hidden="true">Open the guide</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {shown && others.length > 0 && <nav aria-labelledby="more"><h2 id="more">More guides</h2><ul>{others.map((g) => <li key={g.id}><a href={`/guides/${g.id}`}>{g.title}{g.closed && <span>Closed</span>}</a></li>)}</ul></nav>}
       </main>
       <footer>
         <p>© {new Date().getUTCFullYear()} {site.name}</p>

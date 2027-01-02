@@ -137,7 +137,7 @@ await guidePage('guides', guidesPage.title, guidesPage.text, renderGuides())
 for (const g of guides) {
   await guidePage(`guides/${g.id}`, g.title, g.text, renderGuides(g.id))
   // Keep the offline copy in sync with the prompts readers see on the page.
-  if (g.link.download) {
+  if (g.link?.download) {
     const kit = [
       g.title, `${site.name} | ${site.url}/guides/${g.id}`, '',
       ...g.facts.map(f => `${f.label} (${f.value}) ${f.url ?? ''}`), '',

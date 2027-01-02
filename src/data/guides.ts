@@ -4,20 +4,72 @@ export const page = {
   text: 'The tools, prompts and step-by-step guides from my videos. Start here if you came from the comments.',
 }
 
-/** The first guide is shown in full on /guides. Each id also gets its own page. */
+/** One guide. Add new ones to the top of the list. /guides lists them all, and each id is its own page: "internships" is /guides/internships. */
 export type Guide = {
   id: string
   title: string
   text: string
   facts: { label: string; value: string; url?: string }[]
-  sections: { title: string; points: string[]; prompt?: string; tool?: string }[]
-  link: { label: string; url: string; download?: boolean }
+  sections: { title: string; points: string[]; prompt?: string; tool?: string; link?: { label: string; url: string } }[]
+  /** The big button at the top. Leave it out when each section has its own link. */
+  link?: { label: string; url: string; download?: boolean }
   checked: string
   closed?: boolean
   video?: { youtube?: string; instagram?: string; tiktok?: string }
 }
 
 export const guides: Guide[] = [
+  {
+    id: 'internships',
+    title: 'Summer 2027 internships still open',
+    text: 'The three from my video: rockets, drones and self-driving cars. They’re all paid software roles you can do while you’re still getting your bachelor’s. None of them list a deadline, so apply soon.',
+    facts: [
+      { label: 'Rocket Lab', value: '$30 an hour in Long Beach, CA' },
+      { label: 'Skydio', value: '$47 an hour in San Mateo, CA' },
+      { label: 'Waymo', value: '$60 an hour in Mountain View, CA' },
+    ],
+    sections: [
+      {
+        title: 'Rocket Lab: Flight Software Intern',
+        points: [
+          'Help design and test flight software at a company that builds rockets and spacecraft.',
+          'You need a 3.0 GPA, 3 months of hands-on experience and at least one semester of school left after the internship. Personal and team projects count as experience.',
+          'It’s on site for at least 12 weeks, starting in May or June.',
+          'You have to be a U.S. citizen, a green card holder, a refugee or an asylee, or be able to get approved by the U.S. government.',
+        ],
+        link: { label: 'Apply at Rocket Lab', url: 'https://job-boards.greenhouse.io/rocketlab/jobs/8232634003' },
+      },
+      {
+        title: 'Skydio: Software Engineer Intern',
+        points: [
+          'Build the web app and backend that run fleets of self-flying drones.',
+          'They’re looking for juniors, seniors and master’s students who’ve built real web apps.',
+          'Know Python, Go or TypeScript, plus a framework like React.',
+          'Master’s students get $53 an hour and PhD students get $58.',
+        ],
+        link: { label: 'Apply at Skydio', url: 'https://jobs.ashbyhq.com/skydio/79fdda46-4ff5-42c7-b208-55f2084cdb8c' },
+      },
+      {
+        title: 'Waymo: Software Engineer Intern, Eval Data Infra',
+        points: [
+          'Build the data tools that test the software driving the car.',
+          'Open to bachelor’s, master’s and PhD students in computer science or something close to it.',
+          'You need strong C++ or Python, and experience with systems that handle a lot of data.',
+          'They review applications as they come in until it’s filled. Master’s students get $70 an hour and PhD students get $85.',
+        ],
+        link: { label: 'Apply at Waymo', url: 'https://careers.withwaymo.com/jobs/2027-summer-intern-bs-ms-phd-software-engineer-eval-data-infra-mountain-view-california-united-states' },
+      },
+      {
+        title: 'Before you apply',
+        points: [
+          'Put the project that fits the job best at the top of your resume. For Skydio, that’s a web app. For Rocket Lab, it’s anything in C, C++, Python or Rust.',
+          'Say what you built, what was hard about it and how you know it works.',
+          'If one has closed, look through that company’s other intern roles before you give up on it.',
+        ],
+      },
+    ],
+    checked: 'January 2, 2027',
+  },
   {
     id: 'ai-team',
     title: 'Build your own AI team',
