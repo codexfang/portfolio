@@ -21,20 +21,26 @@ export type Guide = {
 export const guides: Guide[] = [
   {
     id: 'internships',
-    title: 'Summer 2027 internships still open',
-    text: 'The three from my video: rockets, drones and self-driving cars. They’re all paid software roles you can do while you’re still getting your bachelor’s. None of them list a deadline, so apply soon.',
+    title: '10 summer 2027 internships still open',
+    text: 'Ten paid software internships, starting with the three from my video. I checked every one on the company’s own site. They could close any day, so start with the one that fits you best.',
     facts: [
-      { label: 'Rocket Lab', value: '$30 an hour in Long Beach, CA' },
-      { label: 'Skydio', value: '$47 an hour in San Mateo, CA' },
-      { label: 'Waymo', value: '$60 an hour in Mountain View, CA' },
+      { label: 'Rocket Lab', value: '$30 an hour in Long Beach, CA', url: 'https://job-boards.greenhouse.io/rocketlab/jobs/8232634003' },
+      { label: 'Skydio', value: '$47 an hour in San Mateo, CA', url: 'https://jobs.ashbyhq.com/skydio/79fdda46-4ff5-42c7-b208-55f2084cdb8c' },
+      { label: 'Waymo', value: '$60 an hour in Mountain View, CA', url: 'https://careers.withwaymo.com/jobs/2027-summer-intern-bs-ms-phd-software-engineer-eval-data-infra-mountain-view-california-united-states' },
+      { label: 'Ramp', value: '$12,500 a month plus housing money in New York, NY', url: 'https://jobs.ashbyhq.com/ramp/acf6b28d-767f-483f-8ff2-114620cd7e04' },
+      { label: 'Figure', value: '$40 to $45 an hour in San Jose, CA', url: 'https://job-boards.greenhouse.io/figureai/jobs/4736969006' },
+      { label: 'Lucid Motors', value: '$53 to $72 an hour in Newark, CA', url: 'https://lucidmotors.com/careers/search/5290904007' },
+      { label: 'Notion', value: '$57 an hour listed for bachelor’s students, in San Francisco, CA', url: 'https://jobs.ashbyhq.com/notion/43ffba97-b64a-4c6a-ac13-c803253c9413' },
+      { label: 'Figma', value: '$55 an hour plus housing money in San Francisco or New York', url: 'https://job-boards.greenhouse.io/figma/jobs/6143238004' },
+      { label: 'DoorDash', value: '$110,600 to $162,700 a year, paid for the 12 weeks you’re there', url: 'https://job-boards.greenhouse.io/doordashusa/jobs/8171041' },
+      { label: 'Muon Space', value: '$40 an hour in San Jose, CA', url: 'https://job-boards.greenhouse.io/muonspace/jobs/5293973007' },
     ],
     sections: [
       {
         title: 'Rocket Lab: Flight Software Intern',
         points: [
           'Help design and test flight software at a company that builds rockets and spacecraft.',
-          'You need a 3.0 GPA, 3 months of hands-on experience and at least one semester of school left after the internship. Personal and team projects count as experience.',
-          'It’s on site for at least 12 weeks, starting in May or June.',
+          'You need a 3.0 GPA, 3 months of hands-on experience (projects count) and at least one semester of school left after the internship.',
           'You have to be a U.S. citizen, a green card holder, a refugee or an asylee, or be able to get approved by the U.S. government.',
         ],
         link: { label: 'Apply at Rocket Lab', url: 'https://job-boards.greenhouse.io/rocketlab/jobs/8232634003' },
@@ -45,7 +51,6 @@ export const guides: Guide[] = [
           'Build the web app and backend that run fleets of self-flying drones.',
           'They’re looking for juniors, seniors and master’s students who’ve built real web apps.',
           'Know Python, Go or TypeScript, plus a framework like React.',
-          'Master’s students get $53 an hour and PhD students get $58.',
         ],
         link: { label: 'Apply at Skydio', url: 'https://jobs.ashbyhq.com/skydio/79fdda46-4ff5-42c7-b208-55f2084cdb8c' },
       },
@@ -55,14 +60,76 @@ export const guides: Guide[] = [
           'Build the data tools that test the software driving the car.',
           'Open to bachelor’s, master’s and PhD students in computer science or something close to it.',
           'You need strong C++ or Python, and experience with systems that handle a lot of data.',
-          'They review applications as they come in until it’s filled. Master’s students get $70 an hour and PhD students get $85.',
         ],
         link: { label: 'Apply at Waymo', url: 'https://careers.withwaymo.com/jobs/2027-summer-intern-bs-ms-phd-software-engineer-eval-data-infra-mountain-view-california-united-states' },
       },
       {
+        title: 'Ramp: Software Engineering Intern, Backend',
+        points: [
+          'Work on payments, fraud, data and AI for a company that handles business spending.',
+          'You have to graduate in December 2027 or later.',
+          'They want to see things you’ve built and shipped. You don’t need to know their tools already.',
+        ],
+        link: { label: 'Apply at Ramp', url: 'https://jobs.ashbyhq.com/ramp/acf6b28d-767f-483f-8ff2-114620cd7e04' },
+      },
+      {
+        title: 'Figure: Embedded Software Engineering Intern',
+        points: [
+          'Build the system that sends software updates to humanoid robots.',
+          'It’s for rising seniors and recent grads. You have to be graduating within a year.',
+          'Know C, C++, Rust or Python, plus the basics of Linux and networking.',
+        ],
+        link: { label: 'Apply at Figure', url: 'https://job-boards.greenhouse.io/figureai/jobs/4736969006' },
+      },
+      {
+        title: 'Lucid Motors: Intern, Embedded Software',
+        points: [
+          'Write and debug the code that runs on the computers inside electric cars.',
+          'Open to bachelor’s and master’s students. Your pay depends on your degree level.',
+          'You need strong C or C++ and some experience with microcontrollers.',
+        ],
+        link: { label: 'Apply at Lucid Motors', url: 'https://lucidmotors.com/careers/search/5290904007' },
+      },
+      {
+        title: 'Notion: Software Engineering Intern, Full Stack',
+        points: [
+          'Ship features that help new people find Notion and get started.',
+          'You have to graduate before summer 2028 and have done an internship before.',
+          'Know React and TypeScript. They ask you to apply to only one of their intern roles.',
+        ],
+        link: { label: 'Apply at Notion', url: 'https://jobs.ashbyhq.com/notion/43ffba97-b64a-4c6a-ac13-c803253c9413' },
+      },
+      {
+        title: 'Figma: Software Engineer Intern',
+        points: [
+          'Pick what you’re into when you apply: product, backend or security.',
+          'They don’t list a graduation year. Class, work and personal projects all count as experience.',
+          'You’ll answer why you want to work there, so don’t leave that part for last.',
+        ],
+        link: { label: 'Apply at Figma', url: 'https://job-boards.greenhouse.io/figma/jobs/6143238004' },
+      },
+      {
+        title: 'DoorDash: Software Engineer, Intern',
+        points: [
+          'You can pick from New York, San Francisco, Sunnyvale, Los Angeles and Seattle.',
+          'You have to graduate between fall 2027 and summer 2028.',
+          'Know one language like Python or Java well, and have some experience with databases.',
+        ],
+        link: { label: 'Apply at DoorDash', url: 'https://job-boards.greenhouse.io/doordashusa/jobs/8171041' },
+      },
+      {
+        title: 'Muon Space: Software Engineering Intern, Information Systems',
+        points: [
+          'Build the internal tools that keep a satellite company running.',
+          'You have to be a U.S. citizen.',
+          'Know JavaScript, TypeScript or Python. React and Node.js help.',
+        ],
+        link: { label: 'Apply at Muon Space', url: 'https://job-boards.greenhouse.io/muonspace/jobs/5293973007' },
+      },
+      {
         title: 'Before you apply',
         points: [
-          'Put the project that fits the job best at the top of your resume. For Skydio, that’s a web app. For Rocket Lab, it’s anything in C, C++, Python or Rust.',
+          'Put the project that fits the job best at the top of your resume. For Skydio or Notion, that’s a web app. For Rocket Lab or Figure, it’s something in C, C++, Rust or Python.',
           'Say what you built, what was hard about it and how you know it works.',
           'If one has closed, look through that company’s other intern roles before you give up on it.',
         ],
